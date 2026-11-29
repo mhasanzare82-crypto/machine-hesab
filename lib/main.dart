@@ -2125,7 +2125,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                       color: textColor,
                       fontSize: fontSize ?? buttonFontSize,
                       fontFamily: 'Poppins',
-                      fontWeight: fontWeight,
+                      fontWeight: FontWeight.w300,
                     ),
                   )
                 : Icon(
