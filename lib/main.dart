@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +9,7 @@ import 'formulas_page.dart';
 import 'custom_buttons_page.dart';
 import 'add_button_page.dart';
 import 'color_settings_page.dart';
+import 'digit_utils.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,6 +21,7 @@ class SavedCalculation {
   final String name;
   final String expression;
   final String result;
+  final String rawResult;
   final DateTime dateTime;
 
   SavedCalculation({
@@ -26,7 +29,27 @@ class SavedCalculation {
     required this.expression,
     required this.result,
     required this.dateTime,
-  });
+    String? rawResult,
+  }) : rawResult = rawResult ?? result;
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'expression': expression,
+        'result': result,
+        'rawResult': rawResult,
+        'dateTime': dateTime.toIso8601String(),
+      };
+
+  factory SavedCalculation.fromJson(Map<String, dynamic> json) {
+    return SavedCalculation(
+      name: (json['name'] ?? 'محاسبه').toString(),
+      expression: (json['expression'] ?? '').toString(),
+      result: (json['result'] ?? '0').toString(),
+      rawResult: (json['rawResult'] ?? json['result'] ?? '0').toString(),
+      dateTime: DateTime.tryParse((json['dateTime'] ?? '').toString()) ??
+          DateTime.now(),
+    );
+  }
 }
 
 class AdvancedCalculatorApp extends StatelessWidget {
@@ -64,29 +87,44 @@ class CalculatorPage extends StatefulWidget {
 }
 
 class _CalculatorPageState extends State<CalculatorPage> {
+  int _selectedTabIndex = 0;
+
   String display = '0';
   String expression = '';
 
   double? firstNumber;
+  double? exactCurrentValue;
   String? operation;
   bool startNewNumber = true;
+  bool _resultJustCalculated = false;
 
   int decimalPlaces = 2;
+  bool usePersianDigits = false;
   int historyIndex = -1;
 
   final List<SavedCalculation> history = [];
   final List<SavedCalculation> saved = [];
 
   Map<String, String> slots = {
+    'b': '',
+    'c': '',
+    'd': '',
+    'e': '',
     'x': '',
     'y': '',
     'z': '',
+    'a': '',
   };
 
   Map<String, String> slotNames = {
-    'x': 'x',
-    'y': 'y',
-    'z': 'z',
+    'b': 'B',
+    'c': 'C',
+    'd': 'D',
+    'e': 'E',
+    'x': 'X',
+    'y': 'Y',
+    'z': 'Z',
+    'a': 'آ',
   };
 
   // ==========================================
@@ -97,12 +135,15 @@ class _CalculatorPageState extends State<CalculatorPage> {
   double resultFontSize = 42;
   double buttonSpacing = 2;
   double buttonFontSize = 22;
+  bool showRecentCalculations = true;
+  bool buttonVibrationEnabled = true;
 
   @override
   void initState() {
     super.initState();
     _loadSlots();
     _loadDisplaySettings();
+    _loadCalculatorData();
   }
 
   // ==========================================
@@ -122,7 +163,73 @@ class _CalculatorPageState extends State<CalculatorPage> {
       buttonSpacing = prefs.getDouble('buttonSpacing') ?? 2;
 
       buttonFontSize = prefs.getDouble('buttonFontSize') ?? 22;
+      showRecentCalculations =
+          prefs.getBool('showRecentCalculations') ?? true;
+      buttonVibrationEnabled =
+          prefs.getBool('buttonVibrationEnabled') ?? true;
     });
+  }
+
+  // ==========================================
+  // ذخیره و بازیابی تنظیمات اعشار و محاسبات
+  // ==========================================
+
+  static const String _decimalPlacesKey = 'calculator_decimal_places';
+  static const String _historyKey = 'calculator_history_v2';
+  static const String _savedCalculationsKey = 'calculator_saved_v2';
+
+  Future<void> _loadCalculatorData() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    List<SavedCalculation> readList(String key) {
+      final raw = prefs.getString(key);
+      if (raw == null || raw.isEmpty) return [];
+      try {
+        final decoded = jsonDecode(raw) as List<dynamic>;
+        return decoded
+            .map((item) => SavedCalculation.fromJson(
+                  Map<String, dynamic>.from(item as Map),
+                ))
+            .toList();
+      } catch (_) {
+        return [];
+      }
+    }
+
+    if (!mounted) return;
+    setState(() {
+      decimalPlaces = (prefs.getInt(_decimalPlacesKey) ?? 2).clamp(0, 10).toInt();
+      usePersianDigits = prefs.getBool('calculator_use_persian_digits') ?? false;
+      CalculatorDigitDisplay.usePersianDigits = usePersianDigits;
+      history
+        ..clear()
+        ..addAll(readList(_historyKey));
+      saved
+        ..clear()
+        ..addAll(readList(_savedCalculationsKey));
+      historyIndex = -1;
+    });
+  }
+
+  Future<void> _saveHistory() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _historyKey,
+      jsonEncode(history.map((item) => item.toJson()).toList()),
+    );
+  }
+
+  Future<void> _saveSavedCalculations() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _savedCalculationsKey,
+      jsonEncode(saved.map((item) => item.toJson()).toList()),
+    );
+  }
+
+  Future<void> _saveDecimalPlaces() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_decimalPlacesKey, decimalPlaces);
   }
 
   // ==========================================
@@ -151,6 +258,16 @@ class _CalculatorPageState extends State<CalculatorPage> {
       'buttonFontSize',
       buttonFontSize,
     );
+
+    await prefs.setBool(
+      'showRecentCalculations',
+      showRecentCalculations,
+    );
+
+    await prefs.setBool(
+      'buttonVibrationEnabled',
+      buttonVibrationEnabled,
+    );
   }
 
   // ==========================================
@@ -162,6 +279,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     double tempResultFontSize = resultFontSize;
     double tempButtonSpacing = buttonSpacing;
     double tempButtonFontSize = buttonFontSize;
+    bool tempShowRecentCalculations = showRecentCalculations;
 
     final result = await showDialog<bool>(
       context: context,
@@ -279,6 +397,23 @@ class _CalculatorPageState extends State<CalculatorPage> {
                         },
                       ),
                       const Divider(),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(
+                          'نمایش محاسبات قبلی در نمایشگر',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                        subtitle: const Text(
+                          'نمایش یا مخفی‌کردن چهار محاسبه اخیر',
+                          style: TextStyle(fontSize: 11, color: Colors.white70),
+                        ),
+                        value: tempShowRecentCalculations,
+                        onChanged: (value) {
+                          setDialogState(() {
+                            tempShowRecentCalculations = value;
+                          });
+                        },
+                      ),
                       const SizedBox(height: 6),
                       const Text(
                         'پس از تنظیم مقادیر، گزینه اعمال را بزنید.',
@@ -301,6 +436,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                       tempResultFontSize = 42;
                       tempButtonSpacing = 2;
                       tempButtonFontSize = 22;
+                      tempShowRecentCalculations = true;
                     });
                   },
                   child: const Text('بازنشانی'),
@@ -331,6 +467,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       resultFontSize = tempResultFontSize;
       buttonSpacing = tempButtonSpacing;
       buttonFontSize = tempButtonFontSize;
+      showRecentCalculations = tempShowRecentCalculations;
     });
 
     await _saveDisplaySettings();
@@ -351,18 +488,23 @@ class _CalculatorPageState extends State<CalculatorPage> {
     if (!mounted) return;
 
     final newSlots = <String, String>{
+      'b': prefs.getString('calculator_slot_b') ?? '',
+      'c': prefs.getString('calculator_slot_c') ?? '',
+      'd': prefs.getString('calculator_slot_d') ?? '',
+      'e': prefs.getString('calculator_slot_e') ?? '',
       'x': prefs.getString('calculator_slot_x') ?? '',
       'y': prefs.getString('calculator_slot_y') ?? '',
       'z': prefs.getString('calculator_slot_z') ?? '',
+      'a': prefs.getString('calculator_slot_a') ?? '',
     };
 
     final newNames = <String, String>{};
 
-    for (final slot in ['x', 'y', 'z']) {
+    for (final slot in ['b', 'c', 'd', 'e', 'x', 'y', 'z', 'a']) {
       final id = newSlots[slot] ?? '';
 
       if (id.isEmpty) {
-        newNames[slot] = slot;
+        newNames[slot] = const {'b': 'B', 'c': 'C', 'd': 'D', 'e': 'E', 'a': 'آ'}[slot] ?? slot.toUpperCase();
       } else if (id.startsWith('builtin:')) {
         newNames[slot] = _builtInDisplayName(
           id.substring('builtin:'.length),
@@ -410,7 +552,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
       case 'A% FROM B':
         return 'A% FROM B';
       case 'A%B=?':
-        return 'A%B=?';
+      case 'آ، چند درصد از ب؟':
+        return 'آ، چند درصد از ب؟';
       case 'فرمول‌ها':
         return 'فرمول‌ها';
       case 'درصد عدد جاری':
@@ -433,6 +576,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
   // ==========================================
   // قالب‌بندی اعداد
   // ==========================================
+
+  String localizeDigits(String value) =>
+      CalculatorDigitDisplay.format(value, usePersianDigits);
 
   String formatInput(String value) {
     if (value.isEmpty) return '0';
@@ -468,8 +614,16 @@ class _CalculatorPageState extends State<CalculatorPage> {
     return '$sign${buffer.toString()}';
   }
 
+  // دقت محاسبات مستقل از تنظیمات نمایش است و تا ۱۰ رقم اعشار نگه داشته می‌شود.
+  double _roundInternal(double value) {
+    if (!value.isFinite) return value;
+    return double.parse(value.toStringAsFixed(10));
+  }
+
   double parseDisplay(String value) {
-    return double.tryParse(value.replaceAll(',', '')) ?? 0;
+    return _roundInternal(
+      double.tryParse(value.replaceAll(',', '')) ?? 0,
+    );
   }
 
   String formatNumber(double value) {
@@ -491,8 +645,10 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
   void inputNumber(String value) {
     setState(() {
+      _resultJustCalculated = false;
       if (startNewNumber || display == 'Error') {
         display = value;
+        exactCurrentValue = null;
         startNewNumber = false;
         return;
       }
@@ -502,37 +658,49 @@ class _CalculatorPageState extends State<CalculatorPage> {
       if (raw.replaceAll('.', '').length >= 20) return;
 
       display = formatInput(raw + value);
+      exactCurrentValue = null;
     });
   }
 
   void inputDecimal() {
     setState(() {
+      _resultJustCalculated = false;
       if (startNewNumber || display == 'Error') {
         display = '0.';
         startNewNumber = false;
       } else if (!display.contains('.')) {
         display += '.';
       }
+      exactCurrentValue = null;
     });
   }
 
   void selectOperator(String op) {
-    if (firstNumber != null && operation != null) {
+    _resultJustCalculated = false;
+
+    // اگر هنوز عدد دوم وارد نشده، فشار دوباره عملگر نباید محاسبه کند.
+    // فقط عملگر انتخابی را جایگزین/تأیید می‌کنیم.
+    // محاسبه زنجیره‌ای فقط وقتی انجام می‌شود که عدد دوم وارد شده باشد.
+    if (firstNumber != null && operation != null && !startNewNumber) {
       calculate();
     }
 
-    final current = parseDisplay(display);
+    final current = exactCurrentValue ?? parseDisplay(display);
 
     setState(() {
       firstNumber = current;
       operation = op;
       expression = '${formatNumber(current)} $op';
+      exactCurrentValue = current;
       startNewNumber = true;
     });
   }
 
   void calculate() {
-    if (firstNumber == null || operation == null) return;
+    // بعد از انجام یک محاسبه، فشار دوباره دکمه مساوی نباید همان عملیات را تکرار کند.
+    if (_resultJustCalculated || firstNumber == null || operation == null) {
+      return;
+    }
 
     final a = firstNumber!;
     final b = parseDisplay(display);
@@ -555,6 +723,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
             display = 'Error';
             expression = '';
             firstNumber = null;
+            exactCurrentValue = null;
             operation = null;
             startNewNumber = true;
           });
@@ -569,6 +738,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
         return;
     }
 
+    result = _roundInternal(result);
     final resultText = formatNumber(result);
     final calculationExpression =
         '${formatNumber(a)} $operation ${formatNumber(b)}';
@@ -578,26 +748,32 @@ class _CalculatorPageState extends State<CalculatorPage> {
         name: 'محاسبه ${history.length + 1}',
         expression: calculationExpression,
         result: resultText,
+        rawResult: result.toString(),
         dateTime: DateTime.now(),
       ),
     );
 
     historyIndex = history.length - 1;
+    _saveHistory();
 
     setState(() {
       expression = '$calculationExpression =';
       display = resultText;
+      exactCurrentValue = result;
       firstNumber = null;
       operation = null;
       startNewNumber = true;
+      _resultJustCalculated = true;
     });
   }
 
   void clearAll() {
     setState(() {
+      _resultJustCalculated = false;
       display = '0';
       expression = '';
       firstNumber = null;
+      exactCurrentValue = null;
       operation = null;
       startNewNumber = true;
     });
@@ -607,6 +783,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     setState(() {
       if (startNewNumber || display == 'Error') {
         display = '0';
+        exactCurrentValue = null;
         startNewNumber = true;
         return;
       }
@@ -621,14 +798,18 @@ class _CalculatorPageState extends State<CalculatorPage> {
       raw = raw.substring(0, raw.length - 1);
 
       display = raw.isEmpty || raw == '-' ? '0' : formatInput(raw);
+      exactCurrentValue = null;
     });
   }
 
   void percent() {
-    final value = parseDisplay(display);
+    _resultJustCalculated = false;
+    final value = exactCurrentValue ?? parseDisplay(display);
 
     setState(() {
-      display = formatNumber(value / 100);
+      final result = _roundInternal(value / 100);
+      display = formatNumber(result);
+      exactCurrentValue = result;
       startNewNumber = true;
     });
   }
@@ -677,42 +858,469 @@ class _CalculatorPageState extends State<CalculatorPage> {
     return result;
   }
 
-  Future<void> percentageFrom() async {
-    final a = await _askNumber('A');
+  Future<void> _openPercentageDialog({required bool from}) async {
+    final aController = TextEditingController();
+    final bController = TextEditingController();
+    double? calculatedResult;
+    String? errorText;
 
-    if (a == null || !mounted) return;
+    double? readNumber(String value) {
+      final normalized = CalculatorDigitDisplay.format(value.trim(), false);
+      return double.tryParse(normalized.replaceAll(',', ''));
+    }
 
-    final b = await _askNumber('B');
+    final title = from
+        ? '«آ»% از «ب» چقدر می‌شود؟'
+        : '«آ»، چند درصد از «ب» است؟';
+    final dialogResult = await showDialog<double>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            void updateResult() {
+              final a = readNumber(aController.text);
+              final b = readNumber(bController.text);
 
-    if (b == null || !mounted) return;
+              setDialogState(() {
+                errorText = null;
+                if (a == null || b == null) {
+                  calculatedResult = null;
+                  return;
+                }
+                if (!from && b == 0) {
+                  calculatedResult = null;
+                  errorText = 'مقدار B نمی‌تواند صفر باشد';
+                  return;
+                }
+                final value = from ? (a / 100) * b : (a / b) * 100;
+                calculatedResult = value.isFinite ? _roundInternal(value) : null;
+              });
+            }
+
+            Widget buildPercentageInput(
+              String label,
+              TextEditingController controller, {
+              bool autofocus = false,
+            }) {
+              return Row(
+                textDirection: TextDirection.rtl,
+                children: [
+                  SizedBox(
+                    width: 24,
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: controller,
+                      autofocus: autofocus,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                        signed: true,
+                      ),
+                      textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.center,
+                      onChanged: (value) {
+                        final localized = CalculatorDigitDisplay.format(value, true);
+                        if (localized != value) {
+                          final offset = controller.selection.baseOffset
+                              .clamp(0, localized.length)
+                              .toInt();
+                          controller.value = TextEditingValue(
+                            text: localized,
+                            selection: TextSelection.collapsed(offset: offset),
+                            composing: TextRange.empty,
+                          );
+                        }
+                        updateResult();
+                      },
+                      decoration: const InputDecoration(
+                        border: OutlineInputBorder(),
+                        enabledBorder: OutlineInputBorder(),
+                        focusedBorder: OutlineInputBorder(),
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            }
+
+            return AlertDialog(
+              title: Text(title, textAlign: TextAlign.center),
+              content: SizedBox(
+                width: 360,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    buildPercentageInput('آ', aController, autofocus: true),
+                    const SizedBox(height: 12),
+                    buildPercentageInput('ب', bController),
+                    const SizedBox(height: 14),
+                    Text(
+                      from
+                          ? '${aController.text.trim().isEmpty ? '{آ}' : aController.text.trim()}% از عدد ${bController.text.trim().isEmpty ? '{ب}' : bController.text.trim()} برابر است با'
+                          : '${aController.text.trim().isEmpty ? 'آ' : aController.text.trim()}، چند درصد از ${bController.text.trim().isEmpty ? 'ب' : bController.text.trim()} است؟',
+                        textAlign: TextAlign.center,
+                        textDirection: TextDirection.rtl,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.06),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.white24),
+                      ),
+                      child: Column(
+                        children: [
+                          const Text(
+                            'نتیجه',
+                            style: TextStyle(color: Colors.white70),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            errorText ??
+                                (calculatedResult == null
+                                    ? '—'
+                                    : localizeDigits('${formatNumber(calculatedResult!)}${from ? '' : '%'}')),
+                            textDirection: TextDirection.ltr,
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: errorText == null
+                                  ? Colors.amber
+                                  : Colors.redAccent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'پاک کردن ورودی‌ها و نتیجه',
+                      onPressed: () {
+                        aController.clear();
+                        bController.clear();
+                        setDialogState(() {
+                          calculatedResult = null;
+                          errorText = null;
+                        });
+                      },
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: const Text('بستن'),
+                    ),
+                    ElevatedButton(
+                      onPressed: calculatedResult == null || errorText != null
+                          ? null
+                          : () => Navigator.pop(dialogContext, calculatedResult),
+                      child: const Text('اعمال نتیجه'),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    final aValue = readNumber(aController.text);
+    final bValue = readNumber(bController.text);
+    aController.dispose();
+    bController.dispose();
+
+    if (dialogResult == null || aValue == null || bValue == null || !mounted) return;
 
     setState(() {
-      expression = '$a% از $b';
-      display = formatNumber((a / 100) * b);
+      _resultJustCalculated = false;
+      expression = from
+          ? '${formatNumber(aValue)}% از ${formatNumber(bValue)}'
+          : '${formatNumber(aValue)}، چند درصد از ${formatNumber(bValue)} است؟';
+      display = formatNumber(dialogResult);
+      exactCurrentValue = dialogResult;
       startNewNumber = true;
     });
   }
 
+  Future<void> percentageFrom() async {
+    await _openPercentageDialog(from: true);
+  }
+
   Future<void> percentageOf() async {
-    final a = await _askNumber('A');
+    await _openPercentageDialog(from: false);
+  }
 
-    if (a == null || !mounted) return;
+  // افزایش یا کاهش درصدی عدد آ
+  Future<void> percentageIncreaseDecrease() async {
+    final aController = TextEditingController();
+    final bController = TextEditingController();
+    double? calculatedResult;
+    String? errorText;
+    bool isIncrease = true;
 
-    final b = await _askNumber('B');
+    double? readNumber(String value) {
+      final normalized = CalculatorDigitDisplay.format(value.trim(), false);
+      return double.tryParse(normalized.replaceAll(',', ''));
+    }
 
-    if (b == null || !mounted) return;
+    final dialogResult = await showDialog<double>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            void updateResult() {
+              final a = readNumber(aController.text);
+              final b = readNumber(bController.text);
 
-    if (b == 0) {
-      _showMessage('B نمی‌تواند صفر باشد');
+              setDialogState(() {
+                errorText = null;
+                if (a == null || b == null) {
+                  calculatedResult = null;
+                  return;
+                }
+
+                final percentageValue = (a * b) / 100;
+                final value = isIncrease
+                    ? a + percentageValue
+                    : a - percentageValue;
+
+                calculatedResult =
+                    value.isFinite ? _roundInternal(value) : null;
+                if (calculatedResult == null) {
+                  errorText = 'مقادیر واردشده معتبر نیستند';
+                }
+              });
+            }
+
+            String description() {
+              final aText = aController.text.trim().isEmpty
+                  ? 'آ'
+                  : aController.text.trim();
+              final bText = bController.text.trim().isEmpty
+                  ? 'ب'
+                  : bController.text.trim();
+              final action = isIncrease ? 'افزایش' : 'کاهش';
+              return '$aText با $bText درصد $action برابر است با';
+            }
+
+            Widget buildPercentageInput(
+              String label,
+              TextEditingController controller, {
+              bool autofocus = false,
+            }) {
+              return Row(
+                textDirection: TextDirection.rtl,
+                children: [
+                  SizedBox(
+                    width: 24,
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: controller,
+                      autofocus: autofocus,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                        signed: true,
+                      ),
+                      textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.center,
+                      onChanged: (value) {
+                        final localized = CalculatorDigitDisplay.format(value, true);
+                        if (localized != value) {
+                          final offset = controller.selection.baseOffset
+                              .clamp(0, localized.length)
+                              .toInt();
+                          controller.value = TextEditingValue(
+                            text: localized,
+                            selection: TextSelection.collapsed(offset: offset),
+                            composing: TextRange.empty,
+                          );
+                        }
+                        updateResult();
+                      },
+                      decoration: const InputDecoration(
+                        border: OutlineInputBorder(),
+                        enabledBorder: OutlineInputBorder(),
+                        focusedBorder: OutlineInputBorder(),
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            }
+
+            return AlertDialog(
+              title: const Text(
+                'افزایش یا کاهش درصدی',
+                textAlign: TextAlign.center,
+              ),
+              content: SizedBox(
+                width: 360,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      localizeDigits(description()),
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.rtl,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    buildPercentageInput('آ', aController, autofocus: true),
+                    const SizedBox(height: 12),
+                    buildPercentageInput('ب', bController),
+                    const SizedBox(height: 14),
+                    Text(
+                      localizeDigits(description()),
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.rtl,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.06),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.white24),
+                      ),
+                      child: Column(
+                        children: [
+                          const Text(
+                            'نتیجه',
+                            style: TextStyle(color: Colors.white70),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            errorText ??
+                                (calculatedResult == null
+                                    ? '—'
+                                    : localizeDigits(formatNumber(calculatedResult!))),
+                            textDirection: TextDirection.ltr,
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: errorText == null
+                                  ? Colors.amber
+                                  : Colors.redAccent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                OutlinedButton(
+                  onPressed: () {
+                    isIncrease = !isIncrease;
+                    updateResult();
+                  },
+                  child: Text(isIncrease ? '+ مثبت' : '− منفی'),
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'پاک کردن محاسبه',
+                      onPressed: () {
+                        aController.clear();
+                        bController.clear();
+                        setDialogState(() {
+                          calculatedResult = null;
+                          errorText = null;
+                        });
+                      },
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: const Text('بستن'),
+                    ),
+                    ElevatedButton(
+                      onPressed: calculatedResult == null || errorText != null
+                          ? null
+                          : () => Navigator.pop(dialogContext, calculatedResult),
+                      child: const Text('اعمال نتیجه'),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    final aValue = readNumber(aController.text);
+    final bValue = readNumber(bController.text);
+    aController.dispose();
+    bController.dispose();
+
+    if (dialogResult == null ||
+        aValue == null ||
+        bValue == null ||
+        !mounted) {
       return;
     }
 
     setState(() {
-      expression = '$a نسبت به $b';
-      display = formatNumber((a / b) * 100);
+      _resultJustCalculated = false;
+      final action = isIncrease ? 'افزایش' : 'کاهش';
+      expression =
+          '${formatNumber(aValue)} با ${formatNumber(bValue)}٪ $action';
+      display = formatNumber(dialogResult);
+      exactCurrentValue = dialogResult;
       startNewNumber = true;
     });
   }
+
 
   // ==========================================
   // ذخیره محاسبه
@@ -766,10 +1374,13 @@ class _CalculatorPageState extends State<CalculatorPage> {
         name: name,
         expression: expression.isEmpty ? display : expression,
         result: display,
+        rawResult: (exactCurrentValue ?? parseDisplay(display)).toString(),
         dateTime: DateTime.now(),
       ),
     );
 
+    await _saveSavedCalculations();
+    if (!mounted) return;
     setState(() {});
     _showMessage('محاسبه ذخیره شد');
   }
@@ -819,9 +1430,12 @@ class _CalculatorPageState extends State<CalculatorPage> {
       name: name,
       expression: old.expression,
       result: old.result,
+      rawResult: old.rawResult,
       dateTime: old.dateTime,
     );
 
+    await _saveSavedCalculations();
+    if (!mounted) return;
     setState(() {});
   }
 
@@ -847,10 +1461,10 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
                       return Card(
                         child: ListTile(
-                          title: Text(item.name),
+                          title: Text(localizeDigits(item.name)),
                           subtitle: Text(
-                            '${item.expression} = ${item.result}\n'
-                            '${_formatDate(item.dateTime)}',
+                            localizeDigits('${item.expression} = ${item.result}\n'
+                            '${_formatDate(item.dateTime)}'),
                           ),
                           trailing: Wrap(
                             children: [
@@ -864,6 +1478,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                               IconButton(
                                 onPressed: () {
                                   saved.removeAt(index);
+                                  _saveSavedCalculations();
                                   Navigator.pop(sheetContext);
                                   setState(() {});
                                 },
@@ -884,8 +1499,10 @@ class _CalculatorPageState extends State<CalculatorPage> {
   String _formatDate(DateTime date) {
     String two(int n) => n.toString().padLeft(2, '0');
 
-    return '${date.year}/${two(date.month)}/${two(date.day)} '
-        '${two(date.hour)}:${two(date.minute)}';
+    return localizeDigits(
+      '${date.year}/${two(date.month)}/${two(date.day)} '
+      '${two(date.hour)}:${two(date.minute)}',
+    );
   }
 
   // ==========================================
@@ -937,6 +1554,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
       expression = item.expression;
       display = item.result;
+      exactCurrentValue = _roundInternal(
+        double.tryParse(item.rawResult) ?? parseDisplay(item.result),
+      );
       startNewNumber = true;
     });
   }
@@ -960,6 +1580,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
       expression = item.expression;
       display = item.result;
+      exactCurrentValue = _roundInternal(
+        double.tryParse(item.rawResult) ?? parseDisplay(item.result),
+      );
       startNewNumber = true;
     });
   }
@@ -970,8 +1593,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
   Future<void> chooseDecimalPlaces() async {
     int selected = decimalPlaces;
+    bool selectedPersianDigits = usePersianDigits;
 
-    final result = await showDialog<int>(
+    final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
@@ -979,24 +1603,67 @@ class _CalculatorPageState extends State<CalculatorPage> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('$selected رقم'),
+              Text(localizeDigits('$selected رقم')),
               Slider(
                 value: selected.toDouble(),
                 min: 0,
                 max: 10,
                 divisions: 10,
-                label: '$selected',
+                label: localizeDigits('$selected'),
                 onChanged: (value) {
                   setDialogState(() {
                     selected = value.round();
                   });
                 },
               ),
+              const SizedBox(height: 10),
+              const Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  'نحوه نمایش اعداد',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _digitModeButton(
+                        label: 'English 123',
+                        selected: !selectedPersianDigits,
+                        onTap: () {
+                          setDialogState(() {
+                            selectedPersianDigits = false;
+                          });
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _digitModeButton(
+                        label: 'فارسی ۱۲۳',
+                        selected: selectedPersianDigits,
+                        onTap: () {
+                          setDialogState(() {
+                            selectedPersianDigits = true;
+                          });
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(ctx, selected),
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('انصراف'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
               child: const Text('تأیید'),
             ),
           ],
@@ -1004,11 +1671,42 @@ class _CalculatorPageState extends State<CalculatorPage> {
       ),
     );
 
-    if (result != null && mounted) {
+    if (result == true && mounted) {
       setState(() {
-        decimalPlaces = result;
+        decimalPlaces = selected.clamp(0, 10).toInt();
+        usePersianDigits = selectedPersianDigits;
+        CalculatorDigitDisplay.usePersianDigits = selectedPersianDigits;
       });
+      await _saveDecimalPlaces();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('calculator_use_persian_digits', usePersianDigits);
     }
+  }
+
+  Widget _digitModeButton({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return OutlinedButton(
+      onPressed: onTap,
+      style: OutlinedButton.styleFrom(
+        backgroundColor: selected
+            ? Colors.amber.withOpacity(0.18)
+            : Colors.transparent,
+        foregroundColor: selected ? Colors.amber : Colors.white,
+        side: BorderSide(
+          color: selected ? Colors.amber : Colors.white38,
+          width: selected ? 1.5 : 1,
+        ),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+      ),
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      ),
+    );
   }
 
   // ==========================================
@@ -1037,8 +1735,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
       'SAVE': saveCalculation,
       'TXT خروجی': exportTxt,
       'ذخیره‌ها': showSaved,
-      'A% FROM B': percentageFrom,
-      'A%B=?': percentageOf,
+      'آ درصد از ب': percentageFrom,
+      'آ چند درصد از ب': percentageOf,
+      'افزایش/کاهش درصدی': percentageIncreaseDecrease,
       'فرمول‌ها': () {
         Navigator.pushNamed(context, '/formulas');
       },
@@ -1084,7 +1783,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     await _loadSlots();
 
     if (mounted) {
-      _showMessage('دکمه $slot تغییر کرد');
+      _showMessage('عملکرد دکمه ${slot.toUpperCase()} تغییر کرد');
     }
   }
 
@@ -1098,8 +1797,10 @@ class _CalculatorPageState extends State<CalculatorPage> {
       }
 
       setState(() {
+        _resultJustCalculated = false;
         expression = item.name;
         display = formatNumber(number);
+        exactCurrentValue = _roundInternal(number);
         startNewNumber = true;
       });
 
@@ -1149,6 +1850,33 @@ class _CalculatorPageState extends State<CalculatorPage> {
     }
 
     if (item.type == 'formula') {
+      final formulaText = item.value.trim();
+
+      // اگر فرمول با یک عملگر شروع شود، عدد فعلی نمایشگر به‌عنوان
+      // عملوند اول در نظر گرفته می‌شود؛ مثلاً *50 یعنی عدد فعلی × 50.
+      final startsWithCurrentValueOperator =
+          RegExp(r'^[+\-−*/×÷]').hasMatch(formulaText);
+
+      if (startsWithCurrentValueOperator) {
+        final currentValue = exactCurrentValue ?? parseDisplay(display);
+
+        try {
+          final completeFormula = '${currentValue.toString()}$formulaText';
+          final result = _roundInternal(evaluateFormula(completeFormula, {}));
+
+          setState(() {
+            _resultJustCalculated = false;
+            expression = '${formatNumber(currentValue)} $formulaText';
+            display = formatNumber(result);
+            exactCurrentValue = result;
+            startNewNumber = true;
+          });
+        } catch (e) {
+          _showMessage('فرمول قابل محاسبه نیست: $e');
+        }
+        return;
+      }
+
       final variables = RegExp(r'\b[A-Za-z][A-Za-z0-9_]*\b')
           .allMatches(item.value)
           .map((m) => m.group(0)!)
@@ -1172,8 +1900,10 @@ class _CalculatorPageState extends State<CalculatorPage> {
         final result = evaluateFormula(item.value, values);
 
         setState(() {
+          _resultJustCalculated = false;
           expression = item.name;
-          display = formatNumber(result);
+          display = formatNumber(_roundInternal(result));
+          exactCurrentValue = _roundInternal(result);
           startNewNumber = true;
         });
       } catch (e) {
@@ -1284,6 +2014,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     double? fontSize,
     FontWeight fontWeight = FontWeight.w600,
     VoidCallback? onHold4Seconds,
+    IconData? icon,
   }) {
     Timer? holdTimer;
     bool holdTriggered = false;
@@ -1298,6 +2029,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
           behavior: HitTestBehavior.opaque,
           onTapDown: (_) {
             holdTriggered = false;
+            if (buttonVibrationEnabled) {
+              HapticFeedback.selectionClick();
+            }
 
             if (onHold4Seconds != null) {
               holdTimer?.cancel();
@@ -1328,24 +2062,30 @@ class _CalculatorPageState extends State<CalculatorPage> {
             width: double.infinity,
             decoration: BoxDecoration(
               color: background,
-              borderRadius: BorderRadius.circular(6),
+              shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(
               horizontal: 2,
               vertical: 1,
             ),
-            child: Text(
-              text,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: textColor,
-                fontSize: fontSize ?? buttonFontSize,
-                fontWeight: fontWeight,
-              ),
-            ),
+            child: icon == null
+                ? Text(
+                    localizeDigits(text),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: fontSize ?? buttonFontSize,
+                      fontWeight: fontWeight,
+                    ),
+                  )
+                : Icon(
+                    icon,
+                    color: textColor,
+                    size: (fontSize ?? buttonFontSize) + 4,
+                  ),
           ),
         ),
       ),
@@ -1364,8 +2104,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
     return squareButton(
       text: text,
       onPressed: onPressed,
-      background: CalculatorColors.get('number'),
-      textColor: CalculatorColors.get('buttonText'),
+      background: const Color(0xFF303030),
+      textColor: const Color(0xFFFFFFFF),
       fontSize: fontSize ?? buttonFontSize,
     );
   }
@@ -1378,13 +2118,17 @@ class _CalculatorPageState extends State<CalculatorPage> {
     String text,
     VoidCallback onPressed, {
     VoidCallback? onHold4Seconds,
+    bool isSlotButton = false,
   }) {
     return squareButton(
       text: text,
       onPressed: onPressed,
-      background: CalculatorColors.get('operator'),
-      textColor: Colors.white,
-      fontSize: text.length > 5 ? 12 : buttonFontSize,
+      background: const Color(0xFFFF9800),
+      textColor: const Color(0xFFFFFFFF),
+      // رنگ تمام دکمه‌های اختصاصی و عملگرها از دو تنظیم مشترک می‌آید.
+      fontSize: isSlotButton
+          ? (text.length > 5 ? 12 : 22)
+          : buttonFontSize,
       fontWeight: FontWeight.bold,
       onHold4Seconds: onHold4Seconds,
     );
@@ -1398,13 +2142,15 @@ class _CalculatorPageState extends State<CalculatorPage> {
     String text,
     VoidCallback onPressed, {
     double? fontSize,
+    IconData? icon,
   }) {
     return squareButton(
       text: text,
       onPressed: onPressed,
-      background: CalculatorColors.get('utility'),
-      textColor: CalculatorColors.get('buttonText'),
+      background: const Color(0xFFAAAAAA),
+      textColor: const Color(0xFFFFFFFF),
       fontSize: fontSize ?? buttonFontSize,
+      icon: icon,
     );
   }
 
@@ -1422,104 +2168,61 @@ class _CalculatorPageState extends State<CalculatorPage> {
   // ==========================================
 
   Widget buildDisplay() {
-    final recent = history.reversed.take(4).toList();
-
     final screenHeight = MediaQuery.of(context).size.height;
-
     final displayHeight =
         (screenHeight * displayHeightFactor).clamp(120.0, 300.0).toDouble();
+    final liveOperationActive = firstNumber != null && operation != null;
+    final liveResultText = liveOperationActive
+        ? (startNewNumber ? '=' : '= $display')
+        : display;
 
-    return Container(
+    return SizedBox(
       height: displayHeight,
-      margin: const EdgeInsets.fromLTRB(8, 2, 8, 3),
-      padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
-      decoration: BoxDecoration(
-        color: CalculatorColors.get('display'),
-        border: Border.all(
-          color: const Color(0xFF292D31),
-        ),
-        borderRadius: BorderRadius.circular(5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // محاسبات قبلی: چپ‌چین
-          Expanded(
-            flex: 3,
-            child: ListView.builder(
-              padding: EdgeInsets.zero,
-              itemCount: recent.length,
-              itemBuilder: (context, index) {
-                final item = recent[index];
-
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 1),
-                  child: Text(
-                    '${item.expression} = ${item.result}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.left,
-                    textDirection: TextDirection.ltr,
-                    style: TextStyle(
-                      color: CalculatorColors.get('expressionText')
-                          .withOpacity(0.38),
-                      fontSize: 11,
-                      fontFamily: 'monospace',
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-
-          // عبارت جاری
-          SizedBox(
-            height: 22,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              reverse: true,
-              child: Text(
-                expression,
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                  color: CalculatorColors.get('expressionText'),
-                  fontSize: 14,
-                  fontFamily: 'monospace',
-                ),
-              ),
-            ),
-          ),
-
-          // نتیجه با اندازه قابل تنظیم
-          Expanded(
-            flex: 5,
-            child: Align(
-              alignment: Alignment.centerRight,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: 44,
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                reverse: true,
                 child: Text(
-                  display,
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                    color: CalculatorColors.get('displayText'),
-                    fontSize: resultFontSize,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: 1,
-                    fontFamily: 'monospace',
+                  localizeDigits(expression),
+                  maxLines: 1,
+                  softWrap: false,
+                  textDirection: TextDirection.ltr,
+                  style: const TextStyle(
+                    color: Color(0xFFF4F4F4),
+                    fontSize: 30,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+            const Spacer(),
+            SizedBox(
+              height: 60,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Text(
+                  localizeDigits(liveResultText),
+                  maxLines: 1,
+                  softWrap: false,
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(
+                    color: const Color(0xFF858585),
+                    fontSize: resultFontSize.clamp(24, 48),
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
-
-  // ==========================================
-  // دکمه‌های نوار بالای برنامه
-  // ==========================================
 
   Widget topActionButton({
     required String label,
@@ -1539,153 +2242,98 @@ class _CalculatorPageState extends State<CalculatorPage> {
     );
   }
 
-  // ==========================================
-  // صفحه اصلی
-  // ==========================================
-
-  @override
-  Widget build(BuildContext context) {
-    final background = CalculatorColors.get('background');
-
+  Widget buildCalculatorTab() {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: TextDirection.ltr,
       child: Scaffold(
-        backgroundColor: background,
-        appBar: AppBar(
-          backgroundColor: CalculatorColors.get('appBar'),
-          elevation: 0,
-          centerTitle: true,
-          title: const Text(
-            'ماشین‌حساب پیشرفته',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          actions: [
-            topActionButton(
-              label: 'محاسبه قبلی',
-              onPressed: previousCalculation,
-              icon: Icons.chevron_left,
-            ),
-            topActionButton(
-              label: 'محاسبه بعدی',
-              onPressed: nextCalculation,
-              icon: Icons.chevron_right,
-            ),
-            topActionButton(
-              label: 'تنظیم اعشار',
-              onPressed: chooseDecimalPlaces,
-              icon: Icons.tune,
-            ),
-            topActionButton(
-              label: 'تنظیمات رنگ‌ها',
-              onPressed: openColorSettings,
-              icon: Icons.palette_outlined,
-            ),
-            topActionButton(
-              label: 'دکمه‌های جانبی',
-              onPressed: openButtonsPage,
-              icon: Icons.grid_view,
-            ),
-
-            // منوی تنظیم اندازه نمایشگر و دکمه‌ها
-            PopupMenuButton<String>(
-              tooltip: 'تنظیم اندازه نمایشگر و دکمه‌ها',
-              icon: const Icon(
-                Icons.aspect_ratio,
-                size: 21,
-              ),
-              onSelected: (value) {
-                if (value == 'layout') {
-                  openLayoutSettings();
-                }
-              },
-              itemBuilder: (context) => const [
-                PopupMenuItem<String>(
-                  value: 'layout',
-                  child: Row(
-                    children: [
-                      Icon(Icons.aspect_ratio),
-                      SizedBox(width: 10),
-                      Text('اندازه نمایشگر و دکمه‌ها'),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+        backgroundColor: const Color(0xFF000000),
         body: SafeArea(
           child: Column(
             children: [
               buildDisplay(),
+              SizedBox(
+                height: 48,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: topActionButton(
+                            label: 'حذف رقم آخر',
+                            onPressed: backspace,
+                            icon: Icons.backspace_outlined,
+                          ),
+                        ),
+                      ),
+                      topActionButton(
+                        label: 'تنظیمات رنگ‌ها',
+                        onPressed: openColorSettings,
+                        icon: Icons.settings,
+                      ),
+                      const SizedBox(width: 10),
+                      topActionButton(
+                        label: 'تاریخچه محاسبات',
+                        onPressed: previousCalculation,
+                        icon: Icons.history,
+                      ),
+                      PopupMenuButton<String>(
+                        tooltip: 'امکانات بیشتر',
+                        icon: const Icon(Icons.more_horiz, color: Colors.white70),
+                        onSelected: (value) {
+                          if (value == 'next') nextCalculation();
+                          if (value == 'decimal') chooseDecimalPlaces();
+                          if (value == 'buttons') openButtonsPage();
+                          if (value == 'layout') openLayoutSettings();
+                        },
+                        itemBuilder: (context) => const [
+                          PopupMenuItem(value: 'next', child: Text('محاسبه بعدی')),
+                          PopupMenuItem(value: 'decimal', child: Text('تنظیم اعشار')),
+                          PopupMenuItem(value: 'buttons', child: Text('دکمه‌های جانبی')),
+                          PopupMenuItem(value: 'layout', child: Text('اندازه نمایشگر و دکمه‌ها')),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               Expanded(
-                child: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: Column(
-                      children: [
-                        buildRow([
-                          numberButton('7', () => inputNumber('7')),
-                          numberButton('8', () => inputNumber('8')),
-                          numberButton('9', () => inputNumber('9')),
-                          operatorButton(
-                            slotNames['x'] ?? 'x',
-                            () => tapSlot('x'),
-                            onHold4Seconds: () => chooseSlotButton('x'),
-                          ),
-                        ]),
-                        buildRow([
-                          numberButton('4', () => inputNumber('4')),
-                          numberButton('5', () => inputNumber('5')),
-                          numberButton('6', () => inputNumber('6')),
-                          operatorButton(
-                            slotNames['y'] ?? 'y',
-                            () => tapSlot('y'),
-                            onHold4Seconds: () => chooseSlotButton('y'),
-                          ),
-                        ]),
-                        buildRow([
-                          numberButton('1', () => inputNumber('1')),
-                          numberButton('2', () => inputNumber('2')),
-                          numberButton('3', () => inputNumber('3')),
-                          operatorButton(
-                            slotNames['z'] ?? 'z',
-                            () => tapSlot('z'),
-                            onHold4Seconds: () => chooseSlotButton('z'),
-                          ),
-                        ]),
-                        buildRow([
-                          numberButton('0', () => inputNumber('0')),
-                          numberButton(
-                            '00',
-                            () => inputNumber('00'),
-                            fontSize: 18,
-                          ),
-                          numberButton('.', inputDecimal),
-                          numberButton(
-                            '000',
-                            () => inputNumber('000'),
-                            fontSize: 17,
-                          ),
-                        ]),
-                        buildRow([
-                          operatorButton('+', () => selectOperator('+')),
-                          operatorButton('-', () => selectOperator('−')),
-                          operatorButton('*', () => selectOperator('×')),
-                          operatorButton('/', () => selectOperator('÷')),
-                        ]),
-                        buildRow([
-                          utilityButton('AC', clearAll),
-                          utilityButton('Back', backspace),
-                          utilityButton('%', percent),
-                          operatorButton('=', calculate),
-                        ]),
-                      ],
-                    ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                  child: Column(
+                    children: [
+                      buildRow([
+                        utilityButton('', backspace, icon: Icons.backspace_outlined),
+                        utilityButton('', () => chooseSlotButton('a'), fontSize: 22),
+                        utilityButton('%', percent),
+                        utilityButton('AC', clearAll),
+                      ]),
+                      buildRow([
+                        operatorButton('÷', () => selectOperator('÷')),
+                        numberButton('9', () => inputNumber('9')),
+                        numberButton('8', () => inputNumber('8')),
+                        numberButton('7', () => inputNumber('7')),
+                      ]),
+                      buildRow([
+                        operatorButton('×', () => selectOperator('×')),
+                        numberButton('6', () => inputNumber('6')),
+                        numberButton('5', () => inputNumber('5')),
+                        numberButton('4', () => inputNumber('4')),
+                      ]),
+                      buildRow([
+                        operatorButton('−', () => selectOperator('−')),
+                        numberButton('3', () => inputNumber('3')),
+                        numberButton('2', () => inputNumber('2')),
+                        numberButton('1', () => inputNumber('1')),
+                      ]),
+                      buildRow([
+                        operatorButton('+', () => selectOperator('+')),
+                        numberButton('.', inputDecimal),
+                        numberButton('0', () => inputNumber('0')),
+                        operatorButton('=', calculate),
+                      ]),
+                    ],
                   ),
                 ),
               ),
@@ -1695,4 +2343,109 @@ class _CalculatorPageState extends State<CalculatorPage> {
       ),
     );
   }
+
+  Widget buildSettingsTab() {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('تنظیمات'),
+          centerTitle: true,
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(12),
+          children: [
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.tune),
+                title: const Text('تعداد ارقام اعشار و شیوه نمایش اعداد'),
+                subtitle: const Text('انتخاب دقت اعشار و ارقام فارسی یا انگلیسی'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: chooseDecimalPlaces,
+              ),
+            ),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.palette_outlined),
+                title: const Text('تنظیم رنگ‌ها'),
+                subtitle: const Text('تغییر رنگ اجزای برنامه'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: openColorSettings,
+              ),
+            ),
+            Card(
+              child: SwitchListTile(
+                secondary: const Icon(Icons.vibration),
+                title: const Text('لرزش کوتاه هنگام فشردن دکمه‌ها'),
+                subtitle: const Text('برای دریافت بازخورد لمسی هنگام لمس دکمه‌های ماشین‌حساب'),
+                value: buttonVibrationEnabled,
+                onChanged: (value) async {
+                  setState(() => buttonVibrationEnabled = value);
+                  final prefs = await SharedPreferences.getInstance();
+                  await prefs.setBool('buttonVibrationEnabled', value);
+                },
+              ),
+            ),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.aspect_ratio),
+                title: const Text('اندازه نمایشگر و دکمه‌ها'),
+                subtitle: const Text('تنظیم اندازه نمایشگر، نوشته‌ها و فاصله دکمه‌ها'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: openLayoutSettings,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final background = CalculatorColors.get('background');
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: background,
+        body: SafeArea(
+          child: IndexedStack(
+            index: _selectedTabIndex,
+            children: [
+              buildCalculatorTab(),
+              buildSettingsTab(),
+              CustomButtonsPage(
+                actions: _createActions(),
+                onCustomButton: executeCustomButton,
+              ),
+            ],
+          ),
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _selectedTabIndex,
+          onDestinationSelected: (index) {
+            setState(() => _selectedTabIndex = index);
+          },
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.calculate_outlined),
+              selectedIcon: Icon(Icons.calculate),
+              label: 'ماشین‌حساب',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.settings_outlined),
+              selectedIcon: Icon(Icons.settings),
+              label: 'تنظیمات',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.grid_view),
+              selectedIcon: Icon(Icons.functions),
+              label: 'محاسبات جانبی',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
 }
