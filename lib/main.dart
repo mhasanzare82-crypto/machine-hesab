@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -19,6 +20,7 @@ class SavedCalculation {
   final String name;
   final String expression;
   final String result;
+  final String rawResult;
   final DateTime dateTime;
 
   SavedCalculation({
@@ -26,7 +28,27 @@ class SavedCalculation {
     required this.expression,
     required this.result,
     required this.dateTime,
-  });
+    String? rawResult,
+  }) : rawResult = rawResult ?? result;
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'expression': expression,
+        'result': result,
+        'rawResult': rawResult,
+        'dateTime': dateTime.toIso8601String(),
+      };
+
+  factory SavedCalculation.fromJson(Map<String, dynamic> json) {
+    return SavedCalculation(
+      name: (json['name'] ?? 'محاسبه').toString(),
+      expression: (json['expression'] ?? '').toString(),
+      result: (json['result'] ?? '0').toString(),
+      rawResult: (json['rawResult'] ?? json['result'] ?? '0').toString(),
+      dateTime: DateTime.tryParse((json['dateTime'] ?? '').toString()) ??
+          DateTime.now(),
+    );
+  }
 }
 
 class AdvancedCalculatorApp extends StatelessWidget {
@@ -68,6 +90,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
   String expression = '';
 
   double? firstNumber;
+  double? exactCurrentValue;
   String? operation;
   bool startNewNumber = true;
 
@@ -103,6 +126,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     super.initState();
     _loadSlots();
     _loadDisplaySettings();
+    _loadCalculatorData();
   }
 
   // ==========================================
@@ -123,6 +147,66 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
       buttonFontSize = prefs.getDouble('buttonFontSize') ?? 22;
     });
+  }
+
+  // ==========================================
+  // ذخیره و بازیابی تنظیمات اعشار و محاسبات
+  // ==========================================
+
+  static const String _decimalPlacesKey = 'calculator_decimal_places';
+  static const String _historyKey = 'calculator_history_v2';
+  static const String _savedCalculationsKey = 'calculator_saved_v2';
+
+  Future<void> _loadCalculatorData() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    List<SavedCalculation> readList(String key) {
+      final raw = prefs.getString(key);
+      if (raw == null || raw.isEmpty) return [];
+      try {
+        final decoded = jsonDecode(raw) as List<dynamic>;
+        return decoded
+            .map((item) => SavedCalculation.fromJson(
+                  Map<String, dynamic>.from(item as Map),
+                ))
+            .toList();
+      } catch (_) {
+        return [];
+      }
+    }
+
+    if (!mounted) return;
+    setState(() {
+      decimalPlaces = (prefs.getInt(_decimalPlacesKey) ?? 2).clamp(0, 10);
+      history
+        ..clear()
+        ..addAll(readList(_historyKey));
+      saved
+        ..clear()
+        ..addAll(readList(_savedCalculationsKey));
+      historyIndex = -1;
+    });
+  }
+
+  Future<void> _saveHistory() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _historyKey,
+      jsonEncode(history.map((item) => item.toJson()).toList()),
+    );
+  }
+
+  Future<void> _saveSavedCalculations() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _savedCalculationsKey,
+      jsonEncode(saved.map((item) => item.toJson()).toList()),
+    );
+  }
+
+  Future<void> _saveDecimalPlaces() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_decimalPlacesKey, decimalPlaces);
   }
 
   // ==========================================
@@ -468,8 +552,16 @@ class _CalculatorPageState extends State<CalculatorPage> {
     return '$sign${buffer.toString()}';
   }
 
+  // دقت محاسبات مستقل از تنظیمات نمایش است و تا ۱۰ رقم اعشار نگه داشته می‌شود.
+  double _roundInternal(double value) {
+    if (!value.isFinite) return value;
+    return double.parse(value.toStringAsFixed(10));
+  }
+
   double parseDisplay(String value) {
-    return double.tryParse(value.replaceAll(',', '')) ?? 0;
+    return _roundInternal(
+      double.tryParse(value.replaceAll(',', '')) ?? 0,
+    );
   }
 
   String formatNumber(double value) {
@@ -493,6 +585,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     setState(() {
       if (startNewNumber || display == 'Error') {
         display = value;
+        exactCurrentValue = null;
         startNewNumber = false;
         return;
       }
@@ -502,6 +595,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       if (raw.replaceAll('.', '').length >= 20) return;
 
       display = formatInput(raw + value);
+      exactCurrentValue = null;
     });
   }
 
@@ -513,6 +607,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       } else if (!display.contains('.')) {
         display += '.';
       }
+      exactCurrentValue = null;
     });
   }
 
@@ -521,12 +616,13 @@ class _CalculatorPageState extends State<CalculatorPage> {
       calculate();
     }
 
-    final current = parseDisplay(display);
+    final current = exactCurrentValue ?? parseDisplay(display);
 
     setState(() {
       firstNumber = current;
       operation = op;
       expression = '${formatNumber(current)} $op';
+      exactCurrentValue = current;
       startNewNumber = true;
     });
   }
@@ -569,6 +665,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
         return;
     }
 
+    result = _roundInternal(result);
     final resultText = formatNumber(result);
     final calculationExpression =
         '${formatNumber(a)} $operation ${formatNumber(b)}';
@@ -578,15 +675,18 @@ class _CalculatorPageState extends State<CalculatorPage> {
         name: 'محاسبه ${history.length + 1}',
         expression: calculationExpression,
         result: resultText,
+        rawResult: result.toString(),
         dateTime: DateTime.now(),
       ),
     );
 
     historyIndex = history.length - 1;
+    _saveHistory();
 
     setState(() {
       expression = '$calculationExpression =';
       display = resultText;
+      exactCurrentValue = result;
       firstNumber = null;
       operation = null;
       startNewNumber = true;
@@ -598,6 +698,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       display = '0';
       expression = '';
       firstNumber = null;
+      exactCurrentValue = null;
       operation = null;
       startNewNumber = true;
     });
@@ -628,7 +729,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
     final value = parseDisplay(display);
 
     setState(() {
-      display = formatNumber(value / 100);
+      final result = _roundInternal(value / 100);
+      display = formatNumber(result);
+      exactCurrentValue = result;
       startNewNumber = true;
     });
   }
@@ -688,7 +791,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
     setState(() {
       expression = '$a% از $b';
-      display = formatNumber((a / 100) * b);
+      final result = _roundInternal((a / 100) * b);
+      display = formatNumber(result);
+      exactCurrentValue = result;
       startNewNumber = true;
     });
   }
@@ -709,7 +814,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
     setState(() {
       expression = '$a نسبت به $b';
-      display = formatNumber((a / b) * 100);
+      final result = _roundInternal((a / b) * 100);
+      display = formatNumber(result);
+      exactCurrentValue = result;
       startNewNumber = true;
     });
   }
@@ -766,10 +873,13 @@ class _CalculatorPageState extends State<CalculatorPage> {
         name: name,
         expression: expression.isEmpty ? display : expression,
         result: display,
+        rawResult: (exactCurrentValue ?? parseDisplay(display)).toString(),
         dateTime: DateTime.now(),
       ),
     );
 
+    await _saveSavedCalculations();
+    if (!mounted) return;
     setState(() {});
     _showMessage('محاسبه ذخیره شد');
   }
@@ -819,9 +929,12 @@ class _CalculatorPageState extends State<CalculatorPage> {
       name: name,
       expression: old.expression,
       result: old.result,
+      rawResult: old.rawResult,
       dateTime: old.dateTime,
     );
 
+    await _saveSavedCalculations();
+    if (!mounted) return;
     setState(() {});
   }
 
@@ -864,6 +977,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                               IconButton(
                                 onPressed: () {
                                   saved.removeAt(index);
+                                  _saveSavedCalculations();
                                   Navigator.pop(sheetContext);
                                   setState(() {});
                                 },
@@ -937,6 +1051,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
       expression = item.expression;
       display = item.result;
+      exactCurrentValue = _roundInternal(
+        double.tryParse(item.rawResult) ?? parseDisplay(item.result),
+      );
       startNewNumber = true;
     });
   }
@@ -960,6 +1077,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
       expression = item.expression;
       display = item.result;
+      exactCurrentValue = _roundInternal(
+        double.tryParse(item.rawResult) ?? parseDisplay(item.result),
+      );
       startNewNumber = true;
     });
   }
@@ -1006,8 +1126,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
     if (result != null && mounted) {
       setState(() {
-        decimalPlaces = result;
+        decimalPlaces = result.clamp(0, 10);
       });
+      await _saveDecimalPlaces();
     }
   }
 
@@ -1100,6 +1221,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       setState(() {
         expression = item.name;
         display = formatNumber(number);
+        exactCurrentValue = _roundInternal(number);
         startNewNumber = true;
       });
 
@@ -1173,7 +1295,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
         setState(() {
           expression = item.name;
-          display = formatNumber(result);
+          display = formatNumber(_roundInternal(result));
+          exactCurrentValue = _roundInternal(result);
           startNewNumber = true;
         });
       } catch (e) {
