@@ -2248,6 +2248,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const Spacer(),
             SizedBox(
               height: 44,
               child: SingleChildScrollView(
@@ -2262,6 +2263,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                             maxLines: 1,
                             softWrap: false,
                             textDirection: TextDirection.ltr,
+                            textAlign: TextAlign.left,
                             style: const TextStyle(
                               color: Color(0xFFF4F4F4),
                               fontSize: 30,
@@ -2275,6 +2277,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                         maxLines: 1,
                         softWrap: false,
                         textDirection: TextDirection.ltr,
+                        textAlign: TextAlign.left,
                         style: const TextStyle(
                           color: Color(0xFFF4F4F4),
                           fontSize: 30,
@@ -2283,7 +2286,6 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                       ),
               ),
             ),
-            const Spacer(),
             SizedBox(
               height: 60,
               child: SingleChildScrollView(
@@ -2308,6 +2310,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                         maxLines: 1,
                         softWrap: false,
                         textDirection: TextDirection.ltr,
+                        textAlign: TextAlign.left,
                         style: TextStyle(
                           color: const Color(0xFF858585),
                           fontSize: resultFontSize.clamp(24, 48),
