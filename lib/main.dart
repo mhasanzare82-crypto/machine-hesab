@@ -105,12 +105,14 @@ class _CalculatorPageState extends State<CalculatorPage> {
     'x': '',
     'y': '',
     'z': '',
+    'a': '',
   };
 
   Map<String, String> slotNames = {
     'x': 'x',
     'y': 'y',
     'z': 'z',
+    'a': 'آ',
   };
 
   // ==========================================
@@ -467,15 +469,16 @@ class _CalculatorPageState extends State<CalculatorPage> {
       'x': prefs.getString('calculator_slot_x') ?? '',
       'y': prefs.getString('calculator_slot_y') ?? '',
       'z': prefs.getString('calculator_slot_z') ?? '',
+      'a': prefs.getString('calculator_slot_a') ?? '',
     };
 
     final newNames = <String, String>{};
 
-    for (final slot in ['x', 'y', 'z']) {
+    for (final slot in ['x', 'y', 'z', 'a']) {
       final id = newSlots[slot] ?? '';
 
       if (id.isEmpty) {
-        newNames[slot] = slot;
+        newNames[slot] = slot == 'a' ? 'آ' : slot;
       } else if (id.startsWith('builtin:')) {
         newNames[slot] = _builtInDisplayName(
           id.substring('builtin:'.length),
@@ -2146,10 +2149,10 @@ class _CalculatorPageState extends State<CalculatorPage> {
                             fontSize: 18,
                           ),
                           numberButton('.', inputDecimal),
-                          numberButton(
-                            '000',
-                            () => inputNumber('000'),
-                            fontSize: 17,
+                          operatorButton(
+                            slotNames['a'] ?? 'آ',
+                            () => tapSlot('a'),
+                            onHold4Seconds: () => chooseSlotButton('a'),
                           ),
                         ]),
                         buildRow([
