@@ -953,7 +953,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                             errorText ??
                                 (calculatedResult == null
                                     ? '—'
-                                    : '${formatNumber(calculatedResult!)}${from ? '' : '٪'}'),
+                                    : localizeDigits('${formatNumber(calculatedResult!)}${from ? '' : '%'}')),
                             textDirection: TextDirection.ltr,
                             style: TextStyle(
                               fontSize: 24,
@@ -1093,7 +1093,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      description(),
+                      localizeDigits(description()),
                       textAlign: TextAlign.center,
                       textDirection: TextDirection.rtl,
                       style: const TextStyle(
@@ -1132,7 +1132,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                     ),
                     const SizedBox(height: 14),
                     Text(
-                      description(),
+                      localizeDigits(description()),
                       textAlign: TextAlign.center,
                       textDirection: TextDirection.rtl,
                       style: const TextStyle(
@@ -1160,7 +1160,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                             errorText ??
                                 (calculatedResult == null
                                     ? '—'
-                                    : formatNumber(calculatedResult!)),
+                                    : localizeDigits(formatNumber(calculatedResult!))),
                             textDirection: TextDirection.ltr,
                             style: TextStyle(
                               fontSize: 24,
@@ -1381,10 +1381,10 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
                       return Card(
                         child: ListTile(
-                          title: Text(item.name),
+                          title: Text(localizeDigits(item.name)),
                           subtitle: Text(
-                            '${item.expression} = ${item.result}\n'
-                            '${_formatDate(item.dateTime)}',
+                            localizeDigits('${item.expression} = ${item.result}\n'
+                            '${_formatDate(item.dateTime)}'),
                           ),
                           trailing: Wrap(
                             children: [
@@ -1656,7 +1656,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       'TXT خروجی': exportTxt,
       'ذخیره‌ها': showSaved,
       'آ درصد از ب': percentageFrom,
-      'آ چند درصد از ب؟': percentageOf,
+      'آ چند درصد از ب': percentageOf,
       'افزایش/کاهش درصدی': percentageIncreaseDecrease,
       'فرمول‌ها': () {
         Navigator.pushNamed(context, '/formulas');
