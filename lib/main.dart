@@ -9,6 +9,7 @@ import 'formulas_page.dart';
 import 'custom_buttons_page.dart';
 import 'add_button_page.dart';
 import 'color_settings_page.dart';
+import 'digit_utils.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -194,6 +195,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     setState(() {
       decimalPlaces = (prefs.getInt(_decimalPlacesKey) ?? 2).clamp(0, 10).toInt();
       usePersianDigits = prefs.getBool('calculator_use_persian_digits') ?? false;
+      CalculatorDigitDisplay.usePersianDigits = usePersianDigits;
       history
         ..clear()
         ..addAll(readList(_historyKey));
@@ -565,18 +567,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
   // قالب‌بندی اعداد
   // ==========================================
 
-  String localizeDigits(String value) {
-    if (!usePersianDigits) return value;
-    const english = '0123456789';
-    const persian = '۰۱۲۳۴۵۶۷۸۹';
-    final result = StringBuffer();
-    for (final rune in value.runes) {
-      final character = String.fromCharCode(rune);
-      final index = english.indexOf(character);
-      result.write(index >= 0 ? persian[index] : character);
-    }
-    return result.toString();
-  }
+  String localizeDigits(String value) =>
+      CalculatorDigitDisplay.format(value, usePersianDigits);
 
   String formatInput(String value) {
     if (value.isEmpty) return '0';
@@ -866,7 +858,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
       return double.tryParse(value.trim().replaceAll(',', ''));
     }
 
-    final title = from ? 'آ درصد از ب چقدر می‌شود؟' : 'آ، چند درصد از ب است؟';
+    final title = from
+        ? '«آ»% از «ب» چقدر می‌شود؟'
+        : '«آ»، چند درصد از «ب» است؟';
     final dialogResult = await showDialog<double>(
       context: context,
       builder: (dialogContext) {
@@ -910,8 +904,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                       textAlign: TextAlign.center,
                       onChanged: (_) => updateResult(),
                       decoration: InputDecoration(
-                        hintText: from ? '{A}' : '{آ}',
-                        labelText: from ? null : 'آ',
+                        hintText: from ? '{آ}' : 'آ',
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -925,15 +918,14 @@ class _CalculatorPageState extends State<CalculatorPage> {
                       textAlign: TextAlign.center,
                       onChanged: (_) => updateResult(),
                       decoration: InputDecoration(
-                        hintText: from ? '{B}' : '{ب}',
-                        labelText: from ? null : 'ب',
+                        hintText: from ? '{ب}' : 'ب',
                       ),
                     ),
                     const SizedBox(height: 14),
                     Text(
                       from
-                          ? '${aController.text.trim().isEmpty ? '{A}' : aController.text.trim()} درصد از عدد ${bController.text.trim().isEmpty ? '{B}' : bController.text.trim()} برابر است با'
-                          : '${aController.text.trim().isEmpty ? '{آ}' : aController.text.trim()}، چند درصد از ${bController.text.trim().isEmpty ? '{ب}' : bController.text.trim()} است؟',
+                          ? '${aController.text.trim().isEmpty ? '{آ}' : aController.text.trim()}% از عدد ${bController.text.trim().isEmpty ? '{ب}' : bController.text.trim()} برابر است با'
+                          : '${aController.text.trim().isEmpty ? 'آ' : aController.text.trim()}، چند درصد از ${bController.text.trim().isEmpty ? 'ب' : bController.text.trim()} است؟',
                         textAlign: TextAlign.center,
                         textDirection: TextDirection.rtl,
                         style: const TextStyle(
@@ -978,27 +970,32 @@ class _CalculatorPageState extends State<CalculatorPage> {
                 ),
               ),
               actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('بستن'),
-                ),
-                IconButton(
-                  tooltip: 'پاک کردن ورودی‌ها و نتیجه',
-                  onPressed: () {
-                    aController.clear();
-                    bController.clear();
-                    setDialogState(() {
-                      calculatedResult = null;
-                      errorText = null;
-                    });
-                  },
-                  icon: const Icon(Icons.delete_outline),
-                ),
-                ElevatedButton(
-                  onPressed: calculatedResult == null || errorText != null
-                      ? null
-                      : () => Navigator.pop(dialogContext, calculatedResult),
-                  child: const Text('اعمال نتیجه'),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'پاک کردن ورودی‌ها و نتیجه',
+                      onPressed: () {
+                        aController.clear();
+                        bController.clear();
+                        setDialogState(() {
+                          calculatedResult = null;
+                          errorText = null;
+                        });
+                      },
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: const Text('بستن'),
+                    ),
+                    ElevatedButton(
+                      onPressed: calculatedResult == null || errorText != null
+                          ? null
+                          : () => Navigator.pop(dialogContext, calculatedResult),
+                      child: const Text('اعمال نتیجه'),
+                    ),
+                  ],
                 ),
               ],
             );
@@ -1117,7 +1114,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
                       onChanged: (_) => updateResult(),
                       decoration: const InputDecoration(
                         hintText: 'آ',
-                        labelText: 'آ',
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -1132,7 +1128,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
                       onChanged: (_) => updateResult(),
                       decoration: const InputDecoration(
                         hintText: 'ب',
-                        labelText: 'ب',
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -1182,22 +1177,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
                 ),
               ),
               actions: [
-                IconButton(
-                  tooltip: 'پاک کردن محاسبه',
-                  onPressed: () {
-                    aController.clear();
-                    bController.clear();
-                    setDialogState(() {
-                      calculatedResult = null;
-                      errorText = null;
-                    });
-                  },
-                  icon: const Icon(Icons.delete_outline),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('بستن'),
-                ),
                 OutlinedButton(
                   onPressed: () {
                     isIncrease = !isIncrease;
@@ -1205,11 +1184,32 @@ class _CalculatorPageState extends State<CalculatorPage> {
                   },
                   child: Text(isIncrease ? '+ مثبت' : '− منفی'),
                 ),
-                ElevatedButton(
-                  onPressed: calculatedResult == null || errorText != null
-                      ? null
-                      : () => Navigator.pop(dialogContext, calculatedResult),
-                  child: const Text('اعمال نتیجه'),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'پاک کردن محاسبه',
+                      onPressed: () {
+                        aController.clear();
+                        bController.clear();
+                        setDialogState(() {
+                          calculatedResult = null;
+                          errorText = null;
+                        });
+                      },
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: const Text('بستن'),
+                    ),
+                    ElevatedButton(
+                      onPressed: calculatedResult == null || errorText != null
+                          ? null
+                          : () => Navigator.pop(dialogContext, calculatedResult),
+                      child: const Text('اعمال نتیجه'),
+                    ),
+                  ],
                 ),
               ],
             );
@@ -1419,8 +1419,10 @@ class _CalculatorPageState extends State<CalculatorPage> {
   String _formatDate(DateTime date) {
     String two(int n) => n.toString().padLeft(2, '0');
 
-    return '${date.year}/${two(date.month)}/${two(date.day)} '
-        '${two(date.hour)}:${two(date.minute)}';
+    return localizeDigits(
+      '${date.year}/${two(date.month)}/${two(date.day)} '
+      '${two(date.hour)}:${two(date.minute)}',
+    );
   }
 
   // ==========================================
@@ -1521,13 +1523,13 @@ class _CalculatorPageState extends State<CalculatorPage> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('$selected رقم'),
+              Text(localizeDigits('$selected رقم')),
               Slider(
                 value: selected.toDouble(),
                 min: 0,
                 max: 10,
                 divisions: 10,
-                label: '$selected',
+                label: localizeDigits('$selected'),
                 onChanged: (value) {
                   setDialogState(() {
                     selected = value.round();
@@ -1593,6 +1595,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       setState(() {
         decimalPlaces = selected.clamp(0, 10).toInt();
         usePersianDigits = selectedPersianDigits;
+        CalculatorDigitDisplay.usePersianDigits = selectedPersianDigits;
       });
       await _saveDecimalPlaces();
       final prefs = await SharedPreferences.getInstance();
@@ -1652,8 +1655,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
       'SAVE': saveCalculation,
       'TXT خروجی': exportTxt,
       'ذخیره‌ها': showSaved,
-      'A% FROM B': percentageFrom,
-      'آ، چند درصد از ب؟': percentageOf,
+      'آ درصد از ب': percentageFrom,
+      'آ چند درصد از ب؟': percentageOf,
       'افزایش/کاهش درصدی': percentageIncreaseDecrease,
       'فرمول‌ها': () {
         Navigator.pushNamed(context, '/formulas');
