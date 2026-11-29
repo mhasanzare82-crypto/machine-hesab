@@ -86,7 +86,7 @@ class CalculatorPage extends StatefulWidget {
   State<CalculatorPage> createState() => _CalculatorPageState();
 }
 
-class _CalculatorPageState extends State<CalculatorPage> {
+class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStateMixin {
   int _selectedTabIndex = 0;
 
   String display = '0';
@@ -138,12 +138,43 @@ class _CalculatorPageState extends State<CalculatorPage> {
   bool showRecentCalculations = true;
   bool buttonVibrationEnabled = true;
 
+  late final AnimationController _resultTransitionController;
+  late final Animation<double> _expressionFade;
+  late final Animation<Offset> _expressionSlide;
+  late final Animation<double> _resultFade;
+  bool _isResultTransitioning = false;
+
   @override
   void initState() {
     super.initState();
+    _resultTransitionController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 320),
+    );
+    _expressionFade = CurvedAnimation(
+      parent: _resultTransitionController,
+      curve: Curves.easeOut,
+    );
+    _expressionSlide = Tween<Offset>(
+      begin: Offset.zero,
+      end: const Offset(0, -0.9),
+    ).animate(CurvedAnimation(
+      parent: _resultTransitionController,
+      curve: Curves.easeInCubic,
+    ));
+    _resultFade = CurvedAnimation(
+      parent: _resultTransitionController,
+      curve: Curves.easeOut,
+    );
     _loadSlots();
     _loadDisplaySettings();
     _loadCalculatorData();
+  }
+
+  @override
+  void dispose() {
+    _resultTransitionController.dispose();
+    super.dispose();
   }
 
   // ==========================================
@@ -757,13 +788,23 @@ class _CalculatorPageState extends State<CalculatorPage> {
     _saveHistory();
 
     setState(() {
-      expression = '$calculationExpression =';
+      _isResultTransitioning = true;
+      expression = calculationExpression;
       display = resultText;
       exactCurrentValue = result;
       firstNumber = null;
       operation = null;
       startNewNumber = true;
       _resultJustCalculated = true;
+    });
+
+    _resultTransitionController.forward(from: 0);
+    Future<void>.delayed(const Duration(milliseconds: 320), () {
+      if (!mounted) return;
+      setState(() {
+        expression = '';
+        _isResultTransitioning = false;
+      });
     });
   }
 
@@ -2187,17 +2228,35 @@ class _CalculatorPageState extends State<CalculatorPage> {
               height: 44,
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                child: Text(
-                  localizeDigits(expression),
-                  maxLines: 1,
-                  softWrap: false,
-                  textDirection: TextDirection.ltr,
-                  style: const TextStyle(
-                    color: Color(0xFFF4F4F4),
-                    fontSize: 30,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
+                child: _isResultTransitioning
+                    ? FadeTransition(
+                        opacity: ReverseAnimation(_expressionFade),
+                        child: SlideTransition(
+                          position: _expressionSlide,
+                          child: Text(
+                            localizeDigits(expression),
+                            maxLines: 1,
+                            softWrap: false,
+                            textDirection: TextDirection.ltr,
+                            style: const TextStyle(
+                              color: Color(0xFFF4F4F4),
+                              fontSize: 30,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                        ),
+                      )
+                    : Text(
+                        localizeDigits(expression),
+                        maxLines: 1,
+                        softWrap: false,
+                        textDirection: TextDirection.ltr,
+                        style: const TextStyle(
+                          color: Color(0xFFF4F4F4),
+                          fontSize: 30,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
               ),
             ),
             const Spacer(),
@@ -2205,17 +2264,32 @@ class _CalculatorPageState extends State<CalculatorPage> {
               height: 60,
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                child: Text(
-                  localizeDigits(liveResultText),
-                  maxLines: 1,
-                  softWrap: false,
-                  textDirection: TextDirection.ltr,
-                  style: TextStyle(
-                    color: const Color(0xFF858585),
-                    fontSize: resultFontSize.clamp(24, 48),
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
+                child: _isResultTransitioning
+                    ? FadeTransition(
+                        opacity: _resultFade,
+                        child: Text(
+                          localizeDigits(liveResultText),
+                          maxLines: 1,
+                          softWrap: false,
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(
+                            color: const Color(0xFF858585),
+                            fontSize: resultFontSize.clamp(24, 48),
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      )
+                    : Text(
+                        localizeDigits(liveResultText),
+                        maxLines: 1,
+                        softWrap: false,
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(
+                          color: const Color(0xFF858585),
+                          fontSize: resultFontSize.clamp(24, 48),
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
               ),
             ),
           ],
