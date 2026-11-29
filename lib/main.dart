@@ -96,6 +96,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
   double? exactCurrentValue;
   String? operation;
   bool startNewNumber = true;
+  bool _currentOperandIsPercent = false;
   bool _resultJustCalculated = false;
 
   int decimalPlaces = 2;
@@ -682,6 +683,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
       if (startNewNumber || display == 'Error') {
         display = value;
         exactCurrentValue = null;
+        _currentOperandIsPercent = false;
         startNewNumber = false;
         return;
       }
@@ -700,6 +702,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
       _resultJustCalculated = false;
       if (startNewNumber || display == 'Error') {
         display = '0.';
+        _currentOperandIsPercent = false;
         startNewNumber = false;
       } else if (!display.contains('.')) {
         display += '.';
@@ -714,7 +717,8 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
     // اگر هنوز عدد دوم وارد نشده، فشار دوباره عملگر نباید محاسبه کند.
     // فقط عملگر انتخابی را جایگزین/تأیید می‌کنیم.
     // محاسبه زنجیره‌ای فقط وقتی انجام می‌شود که عدد دوم وارد شده باشد.
-    if (firstNumber != null && operation != null && !startNewNumber) {
+    if (firstNumber != null && operation != null &&
+        (!startNewNumber || _currentOperandIsPercent)) {
       calculate();
     }
 
@@ -725,6 +729,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
       operation = op;
       expression = '${formatNumber(current)} $op';
       exactCurrentValue = current;
+      _currentOperandIsPercent = false;
       startNewNumber = true;
     });
   }
@@ -736,7 +741,12 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
     }
 
     final a = firstNumber!;
-    final b = parseDisplay(display);
+    final enteredSecondNumber = parseDisplay(display);
+    final b = _currentOperandIsPercent
+        ? (operation == '+' || operation == '−'
+            ? a * enteredSecondNumber / 100
+            : enteredSecondNumber / 100)
+        : enteredSecondNumber;
 
     double result;
 
@@ -774,7 +784,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
     result = _roundInternal(result);
     final resultText = formatNumber(result);
     final calculationExpression =
-        '${formatNumber(a)} $operation ${formatNumber(b)}';
+        '${formatNumber(a)} $operation ${formatNumber(enteredSecondNumber)}${_currentOperandIsPercent ? '%' : ''}';
 
     history.add(
       SavedCalculation(
@@ -796,6 +806,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
       exactCurrentValue = result;
       firstNumber = null;
       operation = null;
+      _currentOperandIsPercent = false;
       startNewNumber = true;
       _resultJustCalculated = true;
     });
@@ -809,6 +820,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
       firstNumber = null;
       exactCurrentValue = null;
       operation = null;
+      _currentOperandIsPercent = false;
       startNewNumber = true;
     });
   }
@@ -818,6 +830,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
       if (startNewNumber || display == 'Error') {
         display = '0';
         exactCurrentValue = null;
+        _currentOperandIsPercent = false;
         startNewNumber = true;
         return;
       }
@@ -838,12 +851,24 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
 
   void percent() {
     _resultJustCalculated = false;
-    final value = exactCurrentValue ?? parseDisplay(display);
 
+    // وقتی عملوند دوم یک عملیات وارد شده، درصد باید نسبت به عملوند اول
+    // محاسبه شود؛ خود عدد واردشده را نگه می‌داریم تا در خط Y با % دیده شود.
+    if (firstNumber != null && operation != null) {
+      if (startNewNumber || _currentOperandIsPercent) return;
+      setState(() {
+        _currentOperandIsPercent = true;
+        startNewNumber = true;
+      });
+      return;
+    }
+
+    final value = exactCurrentValue ?? parseDisplay(display);
     setState(() {
       final result = _roundInternal(value / 100);
       display = formatNumber(result);
       exactCurrentValue = result;
+      _currentOperandIsPercent = false;
       startNewNumber = true;
     });
   }
@@ -2232,11 +2257,18 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
         (screenHeight * displayHeightFactor).clamp(120.0, 300.0).toDouble();
     final liveOperationActive = firstNumber != null && operation != null;
     final expressionLine = liveOperationActive
-        ? (startNewNumber ? expression : '$expression $display')
+        ? (_currentOperandIsPercent
+            ? '$expression $display%'
+            : (startNewNumber ? expression : '$expression $display'))
         : (expression.isEmpty ? display : expression);
     String liveResultText = '';
-    if (liveOperationActive && !startNewNumber) {
-      final secondNumber = parseDisplay(display);
+    if (liveOperationActive && (!startNewNumber || _currentOperandIsPercent)) {
+      final enteredSecondNumber = parseDisplay(display);
+      final secondNumber = _currentOperandIsPercent
+          ? (operation == '+' || operation == '−'
+              ? firstNumber! * enteredSecondNumber / 100
+              : enteredSecondNumber / 100)
+          : enteredSecondNumber;
       double? liveResult;
       switch (operation) {
         case '+':
