@@ -2267,7 +2267,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                             softWrap: false,
                             textDirection: TextDirection.ltr,
                             textAlign: TextAlign.left,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: Color(0xFFF4F4F4),
                               fontSize: 30,
                               fontWeight: FontWeight.w400,
@@ -2282,7 +2282,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                         softWrap: false,
                         textDirection: TextDirection.ltr,
                         textAlign: TextAlign.left,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: Color(0xFFF4F4F4),
                           fontSize: 30,
                           fontWeight: FontWeight.w400,
