@@ -2269,74 +2269,28 @@ class _CalculatorPageState extends State<CalculatorPage> {
                           child: Column(
                       children: [
                         buildRow([
-                          operatorButton(
-                            slotNames['b'] ?? 'B',
-                            () => tapSlot('b'),
-                            onHold4Seconds: () => chooseSlotButton('b'),
-                            isSlotButton: true,
-                          ),
-                          operatorButton(
-                            slotNames['c'] ?? 'C',
-                            () => tapSlot('c'),
-                            onHold4Seconds: () => chooseSlotButton('c'),
-                            isSlotButton: true,
-                          ),
-                          operatorButton(
-                            slotNames['d'] ?? 'D',
-                            () => tapSlot('d'),
-                            onHold4Seconds: () => chooseSlotButton('d'),
-                            isSlotButton: true,
-                          ),
-                          operatorButton(
-                            slotNames['e'] ?? 'E',
-                            () => tapSlot('e'),
-                            onHold4Seconds: () => chooseSlotButton('e'),
-                            isSlotButton: true,
-                          ),
-                        ]),
-                        buildRow([
                           numberButton('7', () => inputNumber('7')),
                           numberButton('8', () => inputNumber('8')),
                           numberButton('9', () => inputNumber('9')),
-                          operatorButton(
-                            slotNames['x'] ?? 'x',
-                            () => tapSlot('x'),
-                            onHold4Seconds: () => chooseSlotButton('x'),
-                            isSlotButton: true,
-                          ),
+                          operatorButton('+', () => selectOperator('+')),
                         ]),
                         buildRow([
                           numberButton('4', () => inputNumber('4')),
                           numberButton('5', () => inputNumber('5')),
                           numberButton('6', () => inputNumber('6')),
-                          operatorButton(
-                            slotNames['y'] ?? 'y',
-                            () => tapSlot('y'),
-                            onHold4Seconds: () => chooseSlotButton('y'),
-                            isSlotButton: true,
-                          ),
+                          operatorButton('-', () => selectOperator('−')),
                         ]),
                         buildRow([
                           numberButton('1', () => inputNumber('1')),
                           numberButton('2', () => inputNumber('2')),
                           numberButton('3', () => inputNumber('3')),
-                          operatorButton(
-                            slotNames['z'] ?? 'z',
-                            () => tapSlot('z'),
-                            onHold4Seconds: () => chooseSlotButton('z'),
-                            isSlotButton: true,
-                          ),
+                          operatorButton('×', () => selectOperator('×')),
                         ]),
                         buildRow([
                           numberButton('0', () => inputNumber('0')),
                           numberButton('00', () => inputNumber('00')),
                           numberButton('.', inputDecimal),
-                          operatorButton(
-                            slotNames['a'] ?? 'آ',
-                            () => tapSlot('a'),
-                            onHold4Seconds: () => chooseSlotButton('a'),
-                            isSlotButton: true,
-                          ),
+                          operatorButton('=', calculate),
                         ]),
                         buildRow([
                           operatorButton('+', () => selectOperator('+')),
@@ -2348,7 +2302,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                           utilityButton('AC', clearAll),
                           utilityButton('Back', backspace),
                           utilityButton('%', percent),
-                          operatorButton('=', calculate),
+                          utilityButton('%', percent),
                         ]),
                             ],
                           ),
