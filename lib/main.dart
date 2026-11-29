@@ -1001,6 +1001,215 @@ class _CalculatorPageState extends State<CalculatorPage> {
     await _openPercentageDialog(from: false);
   }
 
+  // افزایش یا کاهش درصدی عدد آ
+  Future<void> percentageIncreaseDecrease() async {
+    final aController = TextEditingController();
+    final bController = TextEditingController();
+    double? calculatedResult;
+    String? errorText;
+    bool isIncrease = true;
+
+    double? readNumber(String value) {
+      return double.tryParse(value.trim().replaceAll(',', ''));
+    }
+
+    final dialogResult = await showDialog<double>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            void updateResult() {
+              final a = readNumber(aController.text);
+              final b = readNumber(bController.text);
+
+              setDialogState(() {
+                errorText = null;
+                if (a == null || b == null) {
+                  calculatedResult = null;
+                  return;
+                }
+
+                final percentageValue = (a * b) / 100;
+                final value = isIncrease
+                    ? a + percentageValue
+                    : a - percentageValue;
+
+                calculatedResult =
+                    value.isFinite ? _roundInternal(value) : null;
+                if (calculatedResult == null) {
+                  errorText = 'مقادیر واردشده معتبر نیستند';
+                }
+              });
+            }
+
+            String description() {
+              final aText = aController.text.trim().isEmpty
+                  ? 'آ'
+                  : aController.text.trim();
+              final bText = bController.text.trim().isEmpty
+                  ? 'ب'
+                  : bController.text.trim();
+              final action = isIncrease ? 'افزایش' : 'کاهش';
+              return '$aText با $bText درصد $action برابر است با';
+            }
+
+            return AlertDialog(
+              title: const Text(
+                'افزایش یا کاهش درصدی',
+                textAlign: TextAlign.center,
+              ),
+              content: SizedBox(
+                width: 360,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      description(),
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.rtl,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: aController,
+                      autofocus: true,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                        signed: true,
+                      ),
+                      textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.center,
+                      onChanged: (_) => updateResult(),
+                      decoration: const InputDecoration(
+                        hintText: 'آ',
+                        labelText: 'آ',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: bController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                        signed: true,
+                      ),
+                      textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.center,
+                      onChanged: (_) => updateResult(),
+                      decoration: const InputDecoration(
+                        hintText: 'ب',
+                        labelText: 'ب',
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      description(),
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.rtl,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.06),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.white24),
+                      ),
+                      child: Column(
+                        children: [
+                          const Text(
+                            'نتیجه',
+                            style: TextStyle(color: Colors.white70),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            errorText ??
+                                (calculatedResult == null
+                                    ? '—'
+                                    : formatNumber(calculatedResult!)),
+                            textDirection: TextDirection.ltr,
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: errorText == null
+                                  ? Colors.amber
+                                  : Colors.redAccent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                IconButton(
+                  tooltip: 'پاک کردن محاسبه',
+                  onPressed: () {
+                    aController.clear();
+                    bController.clear();
+                    setDialogState(() {
+                      calculatedResult = null;
+                      errorText = null;
+                    });
+                  },
+                  icon: const Icon(Icons.delete_outline),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('بستن'),
+                ),
+                OutlinedButton(
+                  onPressed: () {
+                    isIncrease = !isIncrease;
+                    updateResult();
+                  },
+                  child: Text(isIncrease ? '− منفی' : '+ مثبت'),
+                ),
+                ElevatedButton(
+                  onPressed: calculatedResult == null || errorText != null
+                      ? null
+                      : () => Navigator.pop(dialogContext, calculatedResult),
+                  child: const Text('اعمال نتیجه'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    final aValue = readNumber(aController.text);
+    final bValue = readNumber(bController.text);
+    aController.dispose();
+    bController.dispose();
+
+    if (dialogResult == null ||
+        aValue == null ||
+        bValue == null ||
+        !mounted) {
+      return;
+    }
+
+    setState(() {
+      _resultJustCalculated = false;
+      final action = dialogResult >= aValue ? 'افزایش' : 'کاهش';
+      expression =
+          '${formatNumber(aValue)} با ${formatNumber(bValue)}٪ $action';
+      display = formatNumber(dialogResult);
+      exactCurrentValue = dialogResult;
+      startNewNumber = true;
+    });
+  }
+
+
   // ==========================================
   // ذخیره محاسبه
   // ==========================================
@@ -1340,6 +1549,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       'ذخیره‌ها': showSaved,
       'A% FROM B': percentageFrom,
       'آ، چند درصد از ب؟': percentageOf,
+      'افزایش/کاهش درصدی': percentageIncreaseDecrease,
       'فرمول‌ها': () {
         Navigator.pushNamed(context, '/formulas');
       },
