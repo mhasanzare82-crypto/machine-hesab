@@ -121,6 +121,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
   double resultFontSize = 42;
   double buttonSpacing = 2;
   double buttonFontSize = 22;
+  bool showRecentCalculations = true;
 
   @override
   void initState() {
@@ -147,6 +148,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
       buttonSpacing = prefs.getDouble('buttonSpacing') ?? 2;
 
       buttonFontSize = prefs.getDouble('buttonFontSize') ?? 22;
+      showRecentCalculations =
+          prefs.getBool('showRecentCalculations') ?? true;
     });
   }
 
@@ -236,6 +239,11 @@ class _CalculatorPageState extends State<CalculatorPage> {
       'buttonFontSize',
       buttonFontSize,
     );
+
+    await prefs.setBool(
+      'showRecentCalculations',
+      showRecentCalculations,
+    );
   }
 
   // ==========================================
@@ -247,6 +255,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     double tempResultFontSize = resultFontSize;
     double tempButtonSpacing = buttonSpacing;
     double tempButtonFontSize = buttonFontSize;
+    bool tempShowRecentCalculations = showRecentCalculations;
 
     final result = await showDialog<bool>(
       context: context,
@@ -364,6 +373,23 @@ class _CalculatorPageState extends State<CalculatorPage> {
                         },
                       ),
                       const Divider(),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(
+                          'نمایش محاسبات قبلی در نمایشگر',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                        subtitle: const Text(
+                          'نمایش یا مخفی‌کردن چهار محاسبه اخیر',
+                          style: TextStyle(fontSize: 11, color: Colors.white70),
+                        ),
+                        value: tempShowRecentCalculations,
+                        onChanged: (value) {
+                          setDialogState(() {
+                            tempShowRecentCalculations = value;
+                          });
+                        },
+                      ),
                       const SizedBox(height: 6),
                       const Text(
                         'پس از تنظیم مقادیر، گزینه اعمال را بزنید.',
@@ -386,6 +412,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                       tempResultFontSize = 42;
                       tempButtonSpacing = 2;
                       tempButtonFontSize = 22;
+                      tempShowRecentCalculations = true;
                     });
                   },
                   child: const Text('بازنشانی'),
@@ -416,6 +443,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       resultFontSize = tempResultFontSize;
       buttonSpacing = tempButtonSpacing;
       buttonFontSize = tempButtonFontSize;
+      showRecentCalculations = tempShowRecentCalculations;
     });
 
     await _saveDisplaySettings();
@@ -1720,33 +1748,34 @@ class _CalculatorPageState extends State<CalculatorPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // محاسبات قبلی: چپ‌چین
-          Expanded(
-            flex: 3,
-            child: ListView.builder(
-              padding: EdgeInsets.zero,
-              itemCount: recent.length,
-              itemBuilder: (context, index) {
-                final item = recent[index];
+          if (showRecentCalculations)
+            Expanded(
+              flex: 3,
+              child: ListView.builder(
+                padding: EdgeInsets.zero,
+                itemCount: recent.length,
+                itemBuilder: (context, index) {
+                  final item = recent[index];
 
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 1),
-                  child: Text(
-                    '${item.expression} = ${item.result}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.left,
-                    textDirection: TextDirection.ltr,
-                    style: TextStyle(
-                      color: CalculatorColors.get('expressionText')
-                          .withOpacity(0.38),
-                      fontSize: 11,
-                      fontFamily: 'monospace',
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 1),
+                    child: Text(
+                      '${item.expression} = ${item.result}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.left,
+                      textDirection: TextDirection.ltr,
+                      style: TextStyle(
+                        color: CalculatorColors.get('expressionText')
+                            .withOpacity(0.38),
+                        fontSize: 11,
+                        fontFamily: 'monospace',
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
-          ),
 
           // عبارت جاری
           SizedBox(
