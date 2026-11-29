@@ -2098,14 +2098,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
           backgroundColor: CalculatorColors.get('appBar'),
           elevation: 0,
           centerTitle: true,
-          title: const Text(
-            'ماشین‌حساب پیشرفته',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
           actions: [
             topActionButton(
               label: 'محاسبه قبلی',
