@@ -2124,7 +2124,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                     style: TextStyle(
                       color: textColor,
                       fontSize: fontSize ?? buttonFontSize,
-                      fontFamily: 'sans-serif-light',
+                      fontFamily: 'Poppins',
                       fontWeight: fontWeight,
                     ),
                   )
@@ -2179,7 +2179,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
       fontSize: isSlotButton
           ? (text.length > 5 ? 12 : 22)
           : buttonFontSize,
-      fontWeight: FontWeight.w400,
+      fontWeight: FontWeight.w300,
       onHold4Seconds: onHold4Seconds,
     );
   }
@@ -2225,7 +2225,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
           : const Color(0xFFAAAAAA),
       textColor: const Color(0xFFFFFFFF),
       fontSize: label.length > 5 ? 12 : buttonFontSize,
-      fontWeight: FontWeight.w400,
+      fontWeight: FontWeight.w300,
     );
   }
 
@@ -2266,8 +2266,8 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                             style: const TextStyle(
                               color: Color(0xFFF4F4F4),
                               fontSize: 30,
-                              fontFamily: 'sans-serif-light',
-                              fontWeight: FontWeight.w400,
+                              fontFamily: 'Poppins',
+                              fontWeight: FontWeight.w300,
                             ),
                           ),
                         ),
@@ -2280,8 +2280,8 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                         style: const TextStyle(
                           color: Color(0xFFF4F4F4),
                           fontSize: 30,
-                          fontFamily: 'sans-serif-light',
-                          fontWeight: FontWeight.w400,
+                          fontFamily: 'Poppins',
+                          fontWeight: FontWeight.w300,
                         ),
                       ),
               ),
@@ -2302,8 +2302,8 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                           style: TextStyle(
                             color: const Color(0xFF858585),
                             fontSize: resultFontSize.clamp(24, 48),
-                            fontFamily: 'sans-serif-light',
-                            fontWeight: FontWeight.w400,
+                            fontFamily: 'Poppins',
+                            fontWeight: FontWeight.w300,
                           ),
                         ),
                       )
@@ -2315,8 +2315,8 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                         style: TextStyle(
                           color: const Color(0xFF858585),
                           fontSize: resultFontSize.clamp(24, 48),
-                          fontFamily: 'sans-serif-light',
-                          fontWeight: FontWeight.w400,
+                          fontFamily: 'Poppins',
+                          fontWeight: FontWeight.w300,
                         ),
                       ),
               ),
