@@ -136,6 +136,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
   double buttonSpacing = 2;
   double buttonFontSize = 22;
   bool showRecentCalculations = true;
+  bool buttonVibrationEnabled = true;
 
   @override
   void initState() {
@@ -164,6 +165,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
       buttonFontSize = prefs.getDouble('buttonFontSize') ?? 22;
       showRecentCalculations =
           prefs.getBool('showRecentCalculations') ?? true;
+      buttonVibrationEnabled =
+          prefs.getBool('buttonVibrationEnabled') ?? true;
     });
   }
 
@@ -259,6 +262,11 @@ class _CalculatorPageState extends State<CalculatorPage> {
     await prefs.setBool(
       'showRecentCalculations',
       showRecentCalculations,
+    );
+
+    await prefs.setBool(
+      'buttonVibrationEnabled',
+      buttonVibrationEnabled,
     );
   }
 
@@ -2021,6 +2029,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
           behavior: HitTestBehavior.opaque,
           onTapDown: (_) {
             holdTriggered = false;
+            if (buttonVibrationEnabled) {
+              HapticFeedback.selectionClick();
+            }
 
             if (onHold4Seconds != null) {
               holdTimer?.cancel();
@@ -2434,6 +2445,19 @@ class _CalculatorPageState extends State<CalculatorPage> {
                 subtitle: const Text('تغییر رنگ اجزای برنامه'),
                 trailing: const Icon(Icons.chevron_left),
                 onTap: openColorSettings,
+              ),
+            ),
+            Card(
+              child: SwitchListTile(
+                secondary: const Icon(Icons.vibration),
+                title: const Text('لرزش کوتاه هنگام فشردن دکمه‌ها'),
+                subtitle: const Text('برای دریافت بازخورد لمسی هنگام لمس دکمه‌های ماشین‌حساب'),
+                value: buttonVibrationEnabled,
+                onChanged: (value) async {
+                  setState(() => buttonVibrationEnabled = value);
+                  final prefs = await SharedPreferences.getInstance();
+                  await prefs.setBool('buttonVibrationEnabled', value);
+                },
               ),
             ),
             Card(
