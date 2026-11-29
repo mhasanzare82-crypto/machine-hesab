@@ -651,6 +651,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
             display = 'Error';
             expression = '';
             firstNumber = null;
+            exactCurrentValue = null;
             operation = null;
             startNewNumber = true;
           });
@@ -708,6 +709,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     setState(() {
       if (startNewNumber || display == 'Error') {
         display = '0';
+        exactCurrentValue = null;
         startNewNumber = true;
         return;
       }
@@ -722,11 +724,12 @@ class _CalculatorPageState extends State<CalculatorPage> {
       raw = raw.substring(0, raw.length - 1);
 
       display = raw.isEmpty || raw == '-' ? '0' : formatInput(raw);
+      exactCurrentValue = null;
     });
   }
 
   void percent() {
-    final value = parseDisplay(display);
+    final value = exactCurrentValue ?? parseDisplay(display);
 
     setState(() {
       final result = _roundInternal(value / 100);
