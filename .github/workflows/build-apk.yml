@@ -6,6 +6,7 @@ on:
     branches:
       - feature/precision-and-persistence
       - feature/calculator-number-fonts
+      - feature/live-result-display-yz
 
 permissions:
   contents: read
