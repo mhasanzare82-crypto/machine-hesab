@@ -2298,6 +2298,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                           maxLines: 1,
                           softWrap: false,
                           textDirection: TextDirection.ltr,
+                          textAlign: TextAlign.left,
                           style: TextStyle(
                             color: const Color(0xFF858585),
                             fontSize: resultFontSize.clamp(24, 48),
