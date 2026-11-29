@@ -177,7 +177,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
     if (!mounted) return;
     setState(() {
-      decimalPlaces = (prefs.getInt(_decimalPlacesKey) ?? 2).clamp(0, 10);
+      decimalPlaces = (prefs.getInt(_decimalPlacesKey) ?? 2).clamp(0, 10).toInt();
       history
         ..clear()
         ..addAll(readList(_historyKey));
@@ -1126,7 +1126,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
     if (result != null && mounted) {
       setState(() {
-        decimalPlaces = result.clamp(0, 10);
+        decimalPlaces = result.clamp(0, 10).toInt();
       });
       await _saveDecimalPlaces();
     }
