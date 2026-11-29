@@ -794,45 +794,155 @@ class _CalculatorPageState extends State<CalculatorPage> {
     return result;
   }
 
-  Future<void> percentageFrom() async {
-    final a = await _askNumber('A');
+  Future<void> _openPercentageDialog({required bool from}) async {
+    final aController = TextEditingController();
+    final bController = TextEditingController();
+    double? result;
+    String? errorText;
 
-    if (a == null || !mounted) return;
+    double? readNumber(String value) {
+      return double.tryParse(value.trim().replaceAll(',', ''));
+    }
 
-    final b = await _askNumber('B');
+    final title = from ? 'محاسبه A درصدِ B' : 'محاسبه A نسبت به B';
+    final result = await showDialog<double>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            void updateResult() {
+              final a = readNumber(aController.text);
+              final b = readNumber(bController.text);
 
-    if (b == null || !mounted) return;
+              setDialogState(() {
+                errorText = null;
+                if (a == null || b == null) {
+                  result = null;
+                  return;
+                }
+                if (!from && b == 0) {
+                  result = null;
+                  errorText = 'مقدار B نمی‌تواند صفر باشد';
+                  return;
+                }
+                final value = from ? (a / 100) * b : (a / b) * 100;
+                result = value.isFinite ? _roundInternal(value) : null;
+              });
+            }
+
+            return AlertDialog(
+              title: Text(title, textAlign: TextAlign.center),
+              content: SizedBox(
+                width: 360,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: aController,
+                      autofocus: true,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                        signed: true,
+                      ),
+                      textDirection: TextDirection.ltr,
+                      onChanged: (_) => updateResult(),
+                      decoration: const InputDecoration(
+                        labelText: 'مقدار A',
+                        hintText: 'عدد اول را وارد کنید',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: bController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                        signed: true,
+                      ),
+                      textDirection: TextDirection.ltr,
+                      onChanged: (_) => updateResult(),
+                      decoration: const InputDecoration(
+                        labelText: 'مقدار B',
+                        hintText: 'عدد دوم را وارد کنید',
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.06),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.white24),
+                      ),
+                      child: Column(
+                        children: [
+                          const Text(
+                            'نتیجه',
+                            style: TextStyle(color: Colors.white70),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            errorText ??
+                                (result == null
+                                    ? '—'
+                                    : formatNumber(result!)),
+                            textDirection: TextDirection.ltr,
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: errorText == null
+                                  ? Colors.amber
+                                  : Colors.redAccent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('بستن'),
+                ),
+                ElevatedButton(
+                  onPressed: result == null || errorText != null
+                      ? null
+                      : () => Navigator.pop(dialogContext, result),
+                  child: const Text('اعمال نتیجه'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    aController.dispose();
+    bController.dispose();
+
+    if (result == null || !mounted) return;
 
     setState(() {
-      expression = '$a% از $b';
-      final result = _roundInternal((a / 100) * b);
+      _resultJustCalculated = false;
+      final aValue = readNumber(aController.text)!;
+      final bValue = readNumber(bController.text)!;
+      expression = from
+          ? '${formatNumber(aValue)}% از ${formatNumber(bValue)}'
+          : '${formatNumber(aValue)} نسبت به ${formatNumber(bValue)}';
       display = formatNumber(result);
       exactCurrentValue = result;
       startNewNumber = true;
     });
   }
 
+  Future<void> percentageFrom() async {
+    await _openPercentageDialog(from: true);
+  }
+
   Future<void> percentageOf() async {
-    final a = await _askNumber('A');
-
-    if (a == null || !mounted) return;
-
-    final b = await _askNumber('B');
-
-    if (b == null || !mounted) return;
-
-    if (b == 0) {
-      _showMessage('B نمی‌تواند صفر باشد');
-      return;
-    }
-
-    setState(() {
-      expression = '$a نسبت به $b';
-      final result = _roundInternal((a / b) * 100);
-      display = formatNumber(result);
-      exactCurrentValue = result;
-      startNewNumber = true;
-    });
+    await _openPercentageDialog(from: false);
   }
 
   // ==========================================
