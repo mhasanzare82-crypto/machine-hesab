@@ -2127,6 +2127,13 @@ class _CalculatorPageState extends State<CalculatorPage> {
     final displayHeight =
         (screenHeight * displayHeightFactor).clamp(120.0, 300.0).toDouble();
 
+    // هنگام انتخاب عملگر، خط نتیجه با علامت مساوی آماده می‌شود؛
+    // با ورود عدد دوم، همان خط به‌صورت = عدد به‌روزرسانی می‌شود.
+    final liveOperationActive = firstNumber != null && operation != null;
+    final liveResultText = liveOperationActive
+        ? (startNewNumber ? '=' : '= $display')
+        : display;
+
     return Container(
       height: displayHeight,
       margin: const EdgeInsets.fromLTRB(8, 2, 8, 3),
@@ -2199,7 +2206,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                 scrollDirection: Axis.horizontal,
                 reverse: false,
                 child: Text(
-                  localizeDigits(display),
+                  localizeDigits(liveResultText),
                   textDirection: TextDirection.ltr,
                   textAlign: TextAlign.left,
                   style: TextStyle(
