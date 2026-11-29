@@ -137,6 +137,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
   double buttonFontSize = 22;
   bool showRecentCalculations = true;
   bool buttonVibrationEnabled = true;
+  String selectedNumberFont = 'RobotoMono';
 
   late final AnimationController _resultTransitionController;
   late final Animation<double> _expressionFade;
@@ -198,6 +199,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
           prefs.getBool('showRecentCalculations') ?? true;
       buttonVibrationEnabled =
           prefs.getBool('buttonVibrationEnabled') ?? true;
+      selectedNumberFont = prefs.getString('calculator_number_font') ?? 'RobotoMono';
     });
   }
 
@@ -2125,6 +2127,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                       color: textColor,
                       fontSize: fontSize ?? buttonFontSize,
                       fontWeight: fontWeight,
+                      fontFamily: selectedNumberFont,
                     ),
                   )
                 : Icon(
@@ -2268,6 +2271,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                               color: Color(0xFFF4F4F4),
                               fontSize: 30,
                               fontWeight: FontWeight.w400,
+                              fontFamily: selectedNumberFont,
                             ),
                           ),
                         ),
@@ -2282,6 +2286,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                           color: Color(0xFFF4F4F4),
                           fontSize: 30,
                           fontWeight: FontWeight.w400,
+                          fontFamily: selectedNumberFont,
                         ),
                       ),
               ),
@@ -2303,6 +2308,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                             color: const Color(0xFF858585),
                             fontSize: resultFontSize.clamp(24, 48),
                             fontWeight: FontWeight.w400,
+                            fontFamily: selectedNumberFont,
                           ),
                         ),
                       )
@@ -2316,6 +2322,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                           color: const Color(0xFF858585),
                           fontSize: resultFontSize.clamp(24, 48),
                           fontWeight: FontWeight.w400,
+                          fontFamily: selectedNumberFont,
                         ),
                       ),
               ),
@@ -2446,6 +2453,49 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
     );
   }
 
+  Future<void> chooseNumberFont() async {
+    const fonts = <String, String>{
+      'PlayfairDisplay': '۱۸ - Playfair Display',
+      'RobotoMono': '۱۵ - Roboto Mono',
+      'NunitoSans': '۷ - Nunito Sans',
+      'SourceSans3': '۸ - Source Sans 3',
+    };
+    String selected = selectedNumberFont;
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('انتخاب فونت اعداد'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: fonts.entries.map((entry) => RadioListTile<String>(
+              value: entry.key,
+              groupValue: selected,
+              title: Text(entry.value, style: TextStyle(fontFamily: entry.key)),
+              subtitle: Text('0123456789   25 + 10 = 35',
+                textDirection: TextDirection.ltr,
+                style: TextStyle(fontFamily: entry.key, fontSize: 18)),
+              onChanged: (value) {
+                if (value != null) setDialogState(() => selected = value);
+              },
+            )).toList(),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('انصراف')),
+            ElevatedButton(onPressed: () => Navigator.pop(dialogContext, selected),
+              child: const Text('اعمال فونت')),
+          ],
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('calculator_number_font', result);
+    if (!mounted) return;
+    setState(() => selectedNumberFont = result);
+  }
+
   Widget buildSettingsTab() {
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -2457,6 +2507,15 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
         body: ListView(
           padding: const EdgeInsets.all(12),
           children: [
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.font_download_outlined),
+                title: const Text('فونت اعداد ماشین‌حساب'),
+                subtitle: const Text('انتخاب فونت انگلیسی برای نمایشگر و دکمه‌ها'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: chooseNumberFont,
+              ),
+            ),
             Card(
               child: ListTile(
                 leading: const Icon(Icons.tune),
