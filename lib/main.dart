@@ -2099,7 +2099,12 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
             holdTimer?.cancel();
             holdTriggered = false;
           },
-          child: Container(
+          child: Center(
+            child: FractionallySizedBox(
+              widthFactor: 0.72,
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: Container(
             width: double.infinity,
             decoration: BoxDecoration(
               color: background,
@@ -2127,6 +2132,9 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                     color: textColor,
                     size: (fontSize ?? buttonFontSize) + 4,
                   ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -2201,6 +2209,22 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: children,
       ),
+    );
+  }
+
+  // جایگاه‌های اختصاصی ابزارهای جانبی؛ لمس برای اجرا و نگه‌داشتن برای انتخاب ابزار.
+  Widget customSlotButton(String slot, {required bool operatorStyle}) {
+    final label = slotNames[slot] ?? slot.toUpperCase();
+    return squareButton(
+      text: label,
+      onPressed: () => tapSlot(slot),
+      onHold4Seconds: () => chooseSlotButton(slot),
+      background: operatorStyle
+          ? const Color(0xFFFF9800)
+          : const Color(0xFFAAAAAA),
+      textColor: const Color(0xFFFFFFFF),
+      fontSize: label.length > 5 ? 12 : buttonFontSize,
+      fontWeight: FontWeight.bold,
     );
   }
 
@@ -2378,34 +2402,34 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                   child: Column(
                     children: [
                       buildRow([
-                        utilityButton('', backspace, icon: Icons.backspace_outlined),
-                        utilityButton('', () => chooseSlotButton('a'), fontSize: 22),
+                        operatorButton('÷', () => selectOperator('÷')),
+                        customSlotButton('a', operatorStyle: false),
                         utilityButton('%', percent),
                         utilityButton('AC', clearAll),
                       ]),
                       buildRow([
-                        operatorButton('÷', () => selectOperator('÷')),
+                        operatorButton('×', () => selectOperator('×')),
                         numberButton('9', () => inputNumber('9')),
                         numberButton('8', () => inputNumber('8')),
                         numberButton('7', () => inputNumber('7')),
                       ]),
                       buildRow([
-                        operatorButton('×', () => selectOperator('×')),
+                        operatorButton('−', () => selectOperator('−')),
                         numberButton('6', () => inputNumber('6')),
                         numberButton('5', () => inputNumber('5')),
                         numberButton('4', () => inputNumber('4')),
                       ]),
                       buildRow([
-                        operatorButton('−', () => selectOperator('−')),
+                        operatorButton('+', () => selectOperator('+')),
                         numberButton('3', () => inputNumber('3')),
                         numberButton('2', () => inputNumber('2')),
                         numberButton('1', () => inputNumber('1')),
                       ]),
                       buildRow([
-                        operatorButton('+', () => selectOperator('+')),
+                        operatorButton('=', calculate),
                         numberButton('.', inputDecimal),
                         numberButton('0', () => inputNumber('0')),
-                        operatorButton('=', calculate),
+                        customSlotButton('b', operatorStyle: true),
                       ]),
                     ],
                   ),
