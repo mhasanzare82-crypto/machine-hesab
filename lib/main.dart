@@ -2104,8 +2104,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
     return squareButton(
       text: text,
       onPressed: onPressed,
-      background: CalculatorColors.get('number'),
-      textColor: CalculatorColors.get('buttonText'),
+      background: const Color(0xFF303030),
+      textColor: const Color(0xFFFFFFFF),
       fontSize: fontSize ?? buttonFontSize,
     );
   }
@@ -2123,8 +2123,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
     return squareButton(
       text: text,
       onPressed: onPressed,
-      background: CalculatorColors.get('specialButtonsBackground'),
-      textColor: CalculatorColors.get('specialButtonsText'),
+      background: const Color(0xFFFF9800),
+      textColor: const Color(0xFFFFFFFF),
       // رنگ تمام دکمه‌های اختصاصی و عملگرها از دو تنظیم مشترک می‌آید.
       fontSize: isSlotButton
           ? (text.length > 5 ? 12 : 22)
@@ -2147,8 +2147,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
     return squareButton(
       text: text,
       onPressed: onPressed,
-      background: CalculatorColors.get('utility'),
-      textColor: CalculatorColors.get('buttonText'),
+      background: const Color(0xFFAAAAAA),
+      textColor: const Color(0xFFFFFFFF),
       fontSize: fontSize ?? buttonFontSize,
       icon: icon,
     );
@@ -2304,10 +2304,10 @@ class _CalculatorPageState extends State<CalculatorPage> {
                   child: Column(
                     children: [
                       buildRow([
+                        utilityButton('', backspace, icon: Icons.backspace_outlined),
                         utilityButton('', () => chooseSlotButton('a'), fontSize: 22),
                         utilityButton('%', percent),
                         utilityButton('AC', clearAll),
-                        utilityButton('', backspace, icon: Icons.backspace_outlined),
                       ]),
                       buildRow([
                         operatorButton('÷', () => selectOperator('÷')),
