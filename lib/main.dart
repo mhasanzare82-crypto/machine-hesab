@@ -93,6 +93,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
   double? exactCurrentValue;
   String? operation;
   bool startNewNumber = true;
+  bool _resultJustCalculated = false;
 
   int decimalPlaces = 2;
   int historyIndex = -1;
@@ -583,6 +584,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
   void inputNumber(String value) {
     setState(() {
+      _resultJustCalculated = false;
       if (startNewNumber || display == 'Error') {
         display = value;
         exactCurrentValue = null;
@@ -601,6 +603,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
   void inputDecimal() {
     setState(() {
+      _resultJustCalculated = false;
       if (startNewNumber || display == 'Error') {
         display = '0.';
         startNewNumber = false;
@@ -612,6 +615,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
   }
 
   void selectOperator(String op) {
+    _resultJustCalculated = false;
+
     if (firstNumber != null && operation != null) {
       calculate();
     }
@@ -628,7 +633,10 @@ class _CalculatorPageState extends State<CalculatorPage> {
   }
 
   void calculate() {
-    if (firstNumber == null || operation == null) return;
+    // بعد از انجام یک محاسبه، فشار دوباره دکمه مساوی نباید همان عملیات را تکرار کند.
+    if (_resultJustCalculated || firstNumber == null || operation == null) {
+      return;
+    }
 
     final a = firstNumber!;
     final b = parseDisplay(display);
@@ -691,11 +699,13 @@ class _CalculatorPageState extends State<CalculatorPage> {
       firstNumber = null;
       operation = null;
       startNewNumber = true;
+      _resultJustCalculated = true;
     });
   }
 
   void clearAll() {
     setState(() {
+      _resultJustCalculated = false;
       display = '0';
       expression = '';
       firstNumber = null;
@@ -729,6 +739,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
   }
 
   void percent() {
+    _resultJustCalculated = false;
     final value = exactCurrentValue ?? parseDisplay(display);
 
     setState(() {
@@ -1222,6 +1233,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       }
 
       setState(() {
+        _resultJustCalculated = false;
         expression = item.name;
         display = formatNumber(number);
         exactCurrentValue = _roundInternal(number);
@@ -1297,6 +1309,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
         final result = evaluateFormula(item.value, values);
 
         setState(() {
+          _resultJustCalculated = false;
           expression = item.name;
           display = formatNumber(_roundInternal(result));
           exactCurrentValue = _roundInternal(result);
