@@ -2015,27 +2015,13 @@ class _CalculatorPageState extends State<CalculatorPage> {
     VoidCallback onPressed, {
     VoidCallback? onHold4Seconds,
     bool isSlotButton = false,
-    String? colorKey,
   }) {
-    final selectedColorKey = colorKey ?? {
-      '+': 'plus',
-      '-': 'minus',
-      '−': 'minus',
-      '×': 'multiply',
-      '÷': 'divide',
-      '=': 'equals',
-    }[text];
     return squareButton(
       text: text,
       onPressed: onPressed,
-      background: selectedColorKey == null
-          ? CalculatorColors.get('operator')
-          : CalculatorColors.get('${selectedColorKey}Background'),
-      textColor: selectedColorKey == null
-          ? Colors.white
-          : CalculatorColors.get('${selectedColorKey}Text'),
-      // دکمه‌های X، Y، Z و آ اندازه مستقل دارند؛
-      // سایر دکمه‌ها دقیقاً از یک اندازه فونت مشترک استفاده می‌کنند.
+      background: CalculatorColors.get('specialButtonsBackground'),
+      textColor: CalculatorColors.get('specialButtonsText'),
+      // رنگ تمام دکمه‌های اختصاصی و عملگرها از دو تنظیم مشترک می‌آید.
       fontSize: isSlotButton
           ? (text.length > 5 ? 12 : 22)
           : buttonFontSize,
@@ -2229,7 +2215,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
                             () => tapSlot('x'),
                             onHold4Seconds: () => chooseSlotButton('x'),
                             isSlotButton: true,
-                            colorKey: 'slotX',
                           ),
                         ]),
                         buildRow([
@@ -2241,7 +2226,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
                             () => tapSlot('y'),
                             onHold4Seconds: () => chooseSlotButton('y'),
                             isSlotButton: true,
-                            colorKey: 'slotY',
                           ),
                         ]),
                         buildRow([
@@ -2253,7 +2237,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
                             () => tapSlot('z'),
                             onHold4Seconds: () => chooseSlotButton('z'),
                             isSlotButton: true,
-                            colorKey: 'slotZ',
                           ),
                         ]),
                         buildRow([
@@ -2265,7 +2248,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
                             () => tapSlot('a'),
                             onHold4Seconds: () => chooseSlotButton('a'),
                             isSlotButton: true,
-                            colorKey: 'slotA',
                           ),
                         ]),
                         buildRow([
