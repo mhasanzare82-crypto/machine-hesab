@@ -103,6 +103,10 @@ class _CalculatorPageState extends State<CalculatorPage> {
   final List<SavedCalculation> saved = [];
 
   Map<String, String> slots = {
+    'b': '',
+    'c': '',
+    'd': '',
+    'e': '',
     'x': '',
     'y': '',
     'z': '',
@@ -110,9 +114,13 @@ class _CalculatorPageState extends State<CalculatorPage> {
   };
 
   Map<String, String> slotNames = {
-    'x': 'x',
-    'y': 'y',
-    'z': 'z',
+    'b': 'B',
+    'c': 'C',
+    'd': 'D',
+    'e': 'E',
+    'x': 'X',
+    'y': 'Y',
+    'z': 'Z',
     'a': 'آ',
   };
 
@@ -468,6 +476,10 @@ class _CalculatorPageState extends State<CalculatorPage> {
     if (!mounted) return;
 
     final newSlots = <String, String>{
+      'b': prefs.getString('calculator_slot_b') ?? '',
+      'c': prefs.getString('calculator_slot_c') ?? '',
+      'd': prefs.getString('calculator_slot_d') ?? '',
+      'e': prefs.getString('calculator_slot_e') ?? '',
       'x': prefs.getString('calculator_slot_x') ?? '',
       'y': prefs.getString('calculator_slot_y') ?? '',
       'z': prefs.getString('calculator_slot_z') ?? '',
@@ -476,11 +488,11 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
     final newNames = <String, String>{};
 
-    for (final slot in ['x', 'y', 'z', 'a']) {
+    for (final slot in ['b', 'c', 'd', 'e', 'x', 'y', 'z', 'a']) {
       final id = newSlots[slot] ?? '';
 
       if (id.isEmpty) {
-        newNames[slot] = slot == 'a' ? 'آ' : slot;
+        newNames[slot] = const {'b': 'B', 'c': 'C', 'd': 'D', 'e': 'E', 'a': 'آ'}[slot] ?? slot.toUpperCase();
       } else if (id.startsWith('builtin:')) {
         newNames[slot] = _builtInDisplayName(
           id.substring('builtin:'.length),
@@ -1689,7 +1701,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     await _loadSlots();
 
     if (mounted) {
-      _showMessage('دکمه $slot تغییر کرد');
+      _showMessage('عملکرد دکمه ${slot.toUpperCase()} تغییر کرد');
     }
   }
 
@@ -2206,6 +2218,32 @@ class _CalculatorPageState extends State<CalculatorPage> {
                           padding: const EdgeInsets.symmetric(horizontal: 2),
                           child: Column(
                       children: [
+                        buildRow([
+                          operatorButton(
+                            slotNames['b'] ?? 'B',
+                            () => tapSlot('b'),
+                            onHold4Seconds: () => chooseSlotButton('b'),
+                            isSlotButton: true,
+                          ),
+                          operatorButton(
+                            slotNames['c'] ?? 'C',
+                            () => tapSlot('c'),
+                            onHold4Seconds: () => chooseSlotButton('c'),
+                            isSlotButton: true,
+                          ),
+                          operatorButton(
+                            slotNames['d'] ?? 'D',
+                            () => tapSlot('d'),
+                            onHold4Seconds: () => chooseSlotButton('d'),
+                            isSlotButton: true,
+                          ),
+                          operatorButton(
+                            slotNames['e'] ?? 'E',
+                            () => tapSlot('e'),
+                            onHold4Seconds: () => chooseSlotButton('e'),
+                            isSlotButton: true,
+                          ),
+                        ]),
                         buildRow([
                           numberButton('7', () => inputNumber('7')),
                           numberButton('8', () => inputNumber('8')),
