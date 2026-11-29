@@ -649,7 +649,10 @@ class _CalculatorPageState extends State<CalculatorPage> {
   void selectOperator(String op) {
     _resultJustCalculated = false;
 
-    if (firstNumber != null && operation != null) {
+    // اگر هنوز عدد دوم وارد نشده، فشار دوباره عملگر نباید محاسبه کند.
+    // فقط عملگر انتخابی را جایگزین/تأیید می‌کنیم.
+    // محاسبه زنجیره‌ای فقط وقتی انجام می‌شود که عدد دوم وارد شده باشد.
+    if (firstNumber != null && operation != null && !startNewNumber) {
       calculate();
     }
 
