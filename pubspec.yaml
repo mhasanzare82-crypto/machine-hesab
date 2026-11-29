@@ -33,6 +33,96 @@ flutter:
     - family: SourceSans3
       fonts:
         - asset: assets/fonts/SourceSans3.ttf
+    - family: Abel
+      fonts:
+        - asset: assets/fonts/Abel.ttf
+    - family: ABeeZee
+      fonts:
+        - asset: assets/fonts/ABeeZee.ttf
+    - family: AbrilFatface
+      fonts:
+        - asset: assets/fonts/AbrilFatface.ttf
+    - family: Acme
+      fonts:
+        - asset: assets/fonts/Acme.ttf
+    - family: Alata
+      fonts:
+        - asset: assets/fonts/Alata.ttf
+    - family: Alegreya
+      fonts:
+        - asset: assets/fonts/Alegreya.ttf
+    - family: Anton
+      fonts:
+        - asset: assets/fonts/Anton.ttf
+    - family: Archivo
+      fonts:
+        - asset: assets/fonts/Archivo.ttf
+    - family: Arimo
+      fonts:
+        - asset: assets/fonts/Arimo.ttf
+    - family: Arvo
+      fonts:
+        - asset: assets/fonts/Arvo.ttf
+    - family: Assistant
+      fonts:
+        - asset: assets/fonts/Assistant.ttf
+    - family: Barlow
+      fonts:
+        - asset: assets/fonts/Barlow.ttf
+    - family: BebasNeue
+      fonts:
+        - asset: assets/fonts/BebasNeue.ttf
+    - family: Cabin
+      fonts:
+        - asset: assets/fonts/Cabin.ttf
+    - family: Comfortaa
+      fonts:
+        - asset: assets/fonts/Comfortaa.ttf
+    - family: CrimsonText
+      fonts:
+        - asset: assets/fonts/CrimsonText.ttf
+    - family: Dosis
+      fonts:
+        - asset: assets/fonts/Dosis.ttf
+    - family: Exo2
+      fonts:
+        - asset: assets/fonts/Exo2.ttf
+    - family: FiraSans
+      fonts:
+        - asset: assets/fonts/FiraSans.ttf
+    - family: IBMPlexMono
+      fonts:
+        - asset: assets/fonts/IBMPlexMono.ttf
+    - family: Inconsolata
+      fonts:
+        - asset: assets/fonts/Inconsolata.ttf
+    - family: JosefinSans
+      fonts:
+        - asset: assets/fonts/JosefinSans.ttf
+    - family: Kanit
+      fonts:
+        - asset: assets/fonts/Kanit.ttf
+    - family: Lato
+      fonts:
+        - asset: assets/fonts/Lato.ttf
+    - family: Lobster
+      fonts:
+        - asset: assets/fonts/Lobster.ttf
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope.ttf
+    - family: Montserrat
+      fonts:
+        - asset: assets/fonts/Montserrat.ttf
+    - family: OpenSans
+      fonts:
+        - asset: assets/fonts/OpenSans.ttf
+    - family: Oswald
+      fonts:
+        - asset: assets/fonts/Oswald.ttf
+    - family: Rajdhani
+      fonts:
+        - asset: assets/fonts/Rajdhani.ttf
   # assets:
   #  - images/a_dot_burr.jpeg
   #  - images/a_dot_ham.jpeg

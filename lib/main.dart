@@ -2468,10 +2468,40 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
 
   Future<void> chooseNumberFont() async {
     const fonts = <String, String>{
-      'PlayfairDisplay': '۱۸ - Playfair Display',
-      'RobotoMono': '۱۵ - Roboto Mono',
-      'NunitoSans': '۷ - Nunito Sans',
-      'SourceSans3': '۸ - Source Sans 3',
+      'PlayfairDisplay': 'Playfair Display',
+      'RobotoMono': 'Roboto Mono',
+      'NunitoSans': 'Nunito Sans',
+      'SourceSans3': 'Source Sans 3',
+      'Abel': 'Abel',
+      'ABeeZee': 'ABeeZee',
+      'AbrilFatface': 'Abril Fatface',
+      'Acme': 'Acme',
+      'Alata': 'Alata',
+      'Alegreya': 'Alegreya',
+      'Anton': 'Anton',
+      'Archivo': 'Archivo',
+      'Arimo': 'Arimo',
+      'Arvo': 'Arvo',
+      'Assistant': 'Assistant',
+      'Barlow': 'Barlow',
+      'BebasNeue': 'Bebas Neue',
+      'Cabin': 'Cabin',
+      'Comfortaa': 'Comfortaa',
+      'CrimsonText': 'Crimson Text',
+      'Dosis': 'Dosis',
+      'Exo2': 'Exo 2',
+      'FiraSans': 'Fira Sans',
+      'IBMPlexMono': 'IBM Plex Mono',
+      'Inconsolata': 'Inconsolata',
+      'JosefinSans': 'Josefin Sans',
+      'Kanit': 'Kanit',
+      'Lato': 'Lato',
+      'Lobster': 'Lobster',
+      'Manrope': 'Manrope',
+      'Montserrat': 'Montserrat',
+      'OpenSans': 'Open Sans',
+      'Oswald': 'Oswald',
+      'Rajdhani': 'Rajdhani',
     };
     String selected = selectedNumberFont;
     final result = await showDialog<String>(
@@ -2479,19 +2509,27 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
           title: const Text('انتخاب فونت اعداد'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: fonts.entries.map((entry) => RadioListTile<String>(
-              value: entry.key,
-              groupValue: selected,
-              title: Text(entry.value, style: TextStyle(fontFamily: entry.key)),
-              subtitle: Text('0123456789   25 + 10 = 35',
-                textDirection: TextDirection.ltr,
-                style: TextStyle(fontFamily: entry.key, fontSize: 18)),
-              onChanged: (value) {
-                if (value != null) setDialogState(() => selected = value);
-              },
-            )).toList(),
+          content: SizedBox(
+            width: 380,
+            height: 480,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: fonts.entries.map((entry) => RadioListTile<String>(
+                  dense: true,
+                  visualDensity: const VisualDensity(vertical: -2),
+                  value: entry.key,
+                  groupValue: selected,
+                  title: Text(entry.value, style: TextStyle(fontFamily: entry.key)),
+                  subtitle: Text('0123456789   25 + 10 = 35',
+                    textDirection: TextDirection.ltr,
+                    style: TextStyle(fontFamily: entry.key, fontSize: 18)),
+                  onChanged: (value) {
+                    if (value != null) setDialogState(() => selected = value);
+                  },
+                )).toList(),
+              ),
+            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext),
