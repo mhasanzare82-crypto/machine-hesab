@@ -907,7 +907,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                   child: const Text('بستن'),
                 ),
                 ElevatedButton(
-                  onPressed: result == null || errorText != null
+                  onPressed: calculatedResult == null || errorText != null
                       ? null
                       : () => Navigator.pop(dialogContext, calculatedResult),
                   child: const Text('اعمال نتیجه'),
