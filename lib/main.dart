@@ -2062,7 +2062,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
             width: double.infinity,
             decoration: BoxDecoration(
               color: background,
-              borderRadius: BorderRadius.circular(6),
+              shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(
@@ -2168,114 +2168,61 @@ class _CalculatorPageState extends State<CalculatorPage> {
   // ==========================================
 
   Widget buildDisplay() {
-    final recent = history.reversed.take(4).toList();
-
     final screenHeight = MediaQuery.of(context).size.height;
-
     final displayHeight =
         (screenHeight * displayHeightFactor).clamp(120.0, 300.0).toDouble();
-
-    // هنگام انتخاب عملگر، خط نتیجه با علامت مساوی آماده می‌شود؛
-    // با ورود عدد دوم، همان خط به‌صورت = عدد به‌روزرسانی می‌شود.
     final liveOperationActive = firstNumber != null && operation != null;
     final liveResultText = liveOperationActive
         ? (startNewNumber ? '=' : '= $display')
         : display;
 
-    return Container(
+    return SizedBox(
       height: displayHeight,
-      margin: const EdgeInsets.fromLTRB(8, 2, 8, 3),
-      padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
-      decoration: BoxDecoration(
-        color: CalculatorColors.get('display'),
-        border: Border.all(
-          color: const Color(0xFF292D31),
-        ),
-        borderRadius: BorderRadius.circular(5),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // محاسبات قبلی: چپ‌چین
-          if (showRecentCalculations)
-            Expanded(
-              flex: 3,
-              child: ListView.builder(
-                padding: EdgeInsets.zero,
-                itemCount: recent.length,
-                itemBuilder: (context, index) {
-                  final item = recent[index];
-
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 1),
-                    child: Text(
-                      localizeDigits('${item.expression} = ${item.result}'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.left,
-                      textDirection: TextDirection.ltr,
-                      style: TextStyle(
-                        color: CalculatorColors.get('expressionText')
-                            .withOpacity(0.38),
-                        fontSize: 11,
-                        fontFamily: usePersianDigits ? null : 'monospace',
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-
-          // عبارت جاری
-          SizedBox(
-            height: 22,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              reverse: false,
-              child: Text(
-                localizeDigits(expression),
-                textDirection: TextDirection.ltr,
-                textAlign: TextAlign.left,
-                style: TextStyle(
-                  color: CalculatorColors.get('expressionText'),
-                  fontSize: 14,
-                  fontFamily: usePersianDigits ? null : 'monospace',
-                ),
-              ),
-            ),
-          ),
-
-          // نتیجه با اندازه قابل تنظیم
-          Expanded(
-            flex: 5,
-            child: Align(
-              alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: 44,
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                reverse: false,
                 child: Text(
-                  localizeDigits(liveResultText),
+                  localizeDigits(expression),
+                  maxLines: 1,
+                  softWrap: false,
                   textDirection: TextDirection.ltr,
-                  textAlign: TextAlign.left,
-                  style: TextStyle(
-                    color: CalculatorColors.get('displayText'),
-                    fontSize: resultFontSize,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: 1,
-                    fontFamily: usePersianDigits ? null : 'monospace',
+                  style: const TextStyle(
+                    color: Color(0xFFF4F4F4),
+                    fontSize: 30,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+            const Spacer(),
+            SizedBox(
+              height: 60,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Text(
+                  localizeDigits(liveResultText),
+                  maxLines: 1,
+                  softWrap: false,
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(
+                    color: const Color(0xFF858585),
+                    fontSize: resultFontSize.clamp(24, 48),
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
-
-  // ==========================================
-  // دکمه‌های نوار بالای برنامه
-  // ==========================================
 
   Widget topActionButton({
     required String label,
@@ -2296,119 +2243,98 @@ class _CalculatorPageState extends State<CalculatorPage> {
   }
 
   Widget buildCalculatorTab() {
-    final background = CalculatorColors.get('background');
-
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: TextDirection.ltr,
       child: Scaffold(
-        backgroundColor: background,
+        backgroundColor: const Color(0xFF000000),
         body: SafeArea(
           child: Column(
             children: [
               buildDisplay(),
-              Expanded(
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
-                          child: Column(
-                      children: [
-                        buildRow([
-                          numberButton('7', () => inputNumber('7')),
-                          numberButton('8', () => inputNumber('8')),
-                          numberButton('9', () => inputNumber('9')),
-                          operatorButton('+', () => selectOperator('+')),
-                        ]),
-                        buildRow([
-                          numberButton('4', () => inputNumber('4')),
-                          numberButton('5', () => inputNumber('5')),
-                          numberButton('6', () => inputNumber('6')),
-                          operatorButton('-', () => selectOperator('−')),
-                        ]),
-                        buildRow([
-                          numberButton('1', () => inputNumber('1')),
-                          numberButton('2', () => inputNumber('2')),
-                          numberButton('3', () => inputNumber('3')),
-                          operatorButton('×', () => selectOperator('×')),
-                        ]),
-                        buildRow([
-                          numberButton('0', () => inputNumber('0')),
-                          numberButton('00', () => inputNumber('00')),
-                          numberButton('.', inputDecimal),
-                          operatorButton('÷', () => selectOperator('÷')),
-                        ]),
-                        buildRow([
-                          utilityButton('AC', clearAll),
-                          utilityButton('', backspace, icon: Icons.backspace_outlined),
-                          utilityButton('%', percent),
-                          operatorButton('=', calculate),
-                        ]),
-                            ],
+              SizedBox(
+                height: 48,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: topActionButton(
+                            label: 'حذف رقم آخر',
+                            onPressed: backspace,
+                            icon: Icons.backspace_outlined,
                           ),
                         ),
                       ),
-                    ),
-                    Container(
-                      height: 42,
-                      margin: const EdgeInsets.fromLTRB(2, 2, 2, 3),
-                      color: CalculatorColors.get('appBar'),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          topActionButton(
-                            label: 'محاسبه قبلی',
-                            onPressed: previousCalculation,
-                            icon: Icons.chevron_left,
-                          ),
-                          topActionButton(
-                            label: 'محاسبه بعدی',
-                            onPressed: nextCalculation,
-                            icon: Icons.chevron_right,
-                          ),
-                          topActionButton(
-                            label: 'تنظیم اعشار',
-                            onPressed: chooseDecimalPlaces,
-                            icon: Icons.tune,
-                          ),
-                          topActionButton(
-                            label: 'تنظیمات رنگ‌ها',
-                            onPressed: openColorSettings,
-                            icon: Icons.palette_outlined,
-                          ),
-                          topActionButton(
-                            label: 'دکمه‌های جانبی',
-                            onPressed: openButtonsPage,
-                            icon: Icons.grid_view,
-                          ),
-                          PopupMenuButton<String>(
-                            tooltip: 'تنظیم اندازه نمایشگر و دکمه‌ها',
-                            icon: const Icon(Icons.aspect_ratio, size: 21),
-                            padding: EdgeInsets.zero,
-                            onSelected: (value) {
-                              if (value == 'layout') {
-                                openLayoutSettings();
-                              }
-                            },
-                            itemBuilder: (context) => const [
-                              PopupMenuItem<String>(
-                                value: 'layout',
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.aspect_ratio),
-                                    SizedBox(width: 10),
-                                    Text('اندازه نمایشگر و دکمه‌ها'),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
+                      topActionButton(
+                        label: 'تنظیمات رنگ‌ها',
+                        onPressed: openColorSettings,
+                        icon: Icons.settings,
+                      ),
+                      const SizedBox(width: 10),
+                      topActionButton(
+                        label: 'تاریخچه محاسبات',
+                        onPressed: previousCalculation,
+                        icon: Icons.history,
+                      ),
+                      PopupMenuButton<String>(
+                        tooltip: 'امکانات بیشتر',
+                        icon: const Icon(Icons.more_horiz, color: Colors.white70),
+                        onSelected: (value) {
+                          if (value == 'next') nextCalculation();
+                          if (value == 'decimal') chooseDecimalPlaces();
+                          if (value == 'buttons') openButtonsPage();
+                          if (value == 'layout') openLayoutSettings();
+                        },
+                        itemBuilder: (context) => const [
+                          PopupMenuItem(value: 'next', child: Text('محاسبه بعدی')),
+                          PopupMenuItem(value: 'decimal', child: Text('تنظیم اعشار')),
+                          PopupMenuItem(value: 'buttons', child: Text('دکمه‌های جانبی')),
+                          PopupMenuItem(value: 'layout', child: Text('اندازه نمایشگر و دکمه‌ها')),
                         ],
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                  child: Column(
+                    children: [
+                      buildRow([
+                        utilityButton('', () => chooseSlotButton('a'), fontSize: 22),
+                        utilityButton('%', percent),
+                        utilityButton('AC', clearAll),
+                        utilityButton('', backspace, icon: Icons.backspace_outlined),
+                      ]),
+                      buildRow([
+                        operatorButton('÷', () => selectOperator('÷')),
+                        numberButton('9', () => inputNumber('9')),
+                        numberButton('8', () => inputNumber('8')),
+                        numberButton('7', () => inputNumber('7')),
+                      ]),
+                      buildRow([
+                        operatorButton('×', () => selectOperator('×')),
+                        numberButton('6', () => inputNumber('6')),
+                        numberButton('5', () => inputNumber('5')),
+                        numberButton('4', () => inputNumber('4')),
+                      ]),
+                      buildRow([
+                        operatorButton('−', () => selectOperator('−')),
+                        numberButton('3', () => inputNumber('3')),
+                        numberButton('2', () => inputNumber('2')),
+                        numberButton('1', () => inputNumber('1')),
+                      ]),
+                      buildRow([
+                        operatorButton('+', () => selectOperator('+')),
+                        numberButton('.', inputDecimal),
+                        numberButton('0', () => inputNumber('0')),
+                        operatorButton('=', calculate),
+                      ]),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -2417,7 +2343,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       ),
     );
   }
- 
+
   Widget buildSettingsTab() {
     return Directionality(
       textDirection: TextDirection.rtl,
