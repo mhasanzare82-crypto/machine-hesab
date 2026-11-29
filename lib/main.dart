@@ -87,6 +87,8 @@ class CalculatorPage extends StatefulWidget {
 }
 
 class _CalculatorPageState extends State<CalculatorPage> {
+  int _selectedTabIndex = 0;
+
   String display = '0';
   String expression = '';
 
@@ -2236,12 +2238,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     );
   }
 
-  // ==========================================
-  // صفحه اصلی
-  // ==========================================
-
-  @override
-  Widget build(BuildContext context) {
+  Widget buildCalculatorTab() {
     final background = CalculatorColors.get('background');
 
     return Directionality(
@@ -2415,4 +2412,96 @@ class _CalculatorPageState extends State<CalculatorPage> {
       ),
     );
   }
+ 
+  Widget buildSettingsTab() {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('تنظیمات'),
+          centerTitle: true,
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(12),
+          children: [
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.tune),
+                title: const Text('تعداد ارقام اعشار و شیوه نمایش اعداد'),
+                subtitle: const Text('انتخاب دقت اعشار و ارقام فارسی یا انگلیسی'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: chooseDecimalPlaces,
+              ),
+            ),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.palette_outlined),
+                title: const Text('تنظیم رنگ‌ها'),
+                subtitle: const Text('تغییر رنگ اجزای برنامه'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: openColorSettings,
+              ),
+            ),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.aspect_ratio),
+                title: const Text('اندازه نمایشگر و دکمه‌ها'),
+                subtitle: const Text('تنظیم اندازه نمایشگر، نوشته‌ها و فاصله دکمه‌ها'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: openLayoutSettings,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final background = CalculatorColors.get('background');
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: background,
+        body: SafeArea(
+          child: IndexedStack(
+            index: _selectedTabIndex,
+            children: [
+              buildCalculatorTab(),
+              buildSettingsTab(),
+              CustomButtonsPage(
+                actions: _createActions(),
+                onCustomButton: executeCustomButton,
+              ),
+            ],
+          ),
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _selectedTabIndex,
+          onDestinationSelected: (index) {
+            setState(() => _selectedTabIndex = index);
+          },
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.calculate_outlined),
+              selectedIcon: Icon(Icons.calculate),
+              label: 'ماشین‌حساب',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.settings_outlined),
+              selectedIcon: Icon(Icons.settings),
+              label: 'تنظیمات',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.functions_outlined),
+              selectedIcon: Icon(Icons.functions),
+              label: 'محاسبات جانبی',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
 }
