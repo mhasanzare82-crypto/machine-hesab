@@ -2293,16 +2293,10 @@ class _CalculatorPageState extends State<CalculatorPage> {
                           operatorButton('÷', () => selectOperator('÷')),
                         ]),
                         buildRow([
-                          operatorButton('+', () => selectOperator('+')),
-                          operatorButton('-', () => selectOperator('−')),
-                          operatorButton('×', () => selectOperator('×')),
-                          operatorButton('=', calculate),
-                        ]),
-                        buildRow([
                           utilityButton('AC', clearAll),
                           utilityButton('Back', backspace),
                           utilityButton('%', percent),
-                          utilityButton('%', percent),
+                          operatorButton('=', calculate),
                         ]),
                             ],
                           ),
