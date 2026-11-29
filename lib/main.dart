@@ -857,7 +857,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
     String? errorText;
 
     double? readNumber(String value) {
-      return double.tryParse(value.trim().replaceAll(',', ''));
+      final normalized = CalculatorDigitDisplay.format(value.trim(), false);
+      return double.tryParse(normalized.replaceAll(',', ''));
     }
 
     final title = from
@@ -918,7 +919,20 @@ class _CalculatorPageState extends State<CalculatorPage> {
                       ),
                       textDirection: TextDirection.ltr,
                       textAlign: TextAlign.center,
-                      onChanged: (_) => updateResult(),
+                      onChanged: (value) {
+                        final localized = CalculatorDigitDisplay.format(value, true);
+                        if (localized != value) {
+                          final offset = controller.selection.baseOffset
+                              .clamp(0, localized.length)
+                              .toInt();
+                          controller.value = TextEditingValue(
+                            text: localized,
+                            selection: TextSelection.collapsed(offset: offset),
+                            composing: TextRange.empty,
+                          );
+                        }
+                        updateResult();
+                      },
                       decoration: const InputDecoration(
                         border: OutlineInputBorder(),
                         enabledBorder: OutlineInputBorder(),
@@ -1062,7 +1076,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
     bool isIncrease = true;
 
     double? readNumber(String value) {
-      return double.tryParse(value.trim().replaceAll(',', ''));
+      final normalized = CalculatorDigitDisplay.format(value.trim(), false);
+      return double.tryParse(normalized.replaceAll(',', ''));
     }
 
     final dialogResult = await showDialog<double>(
@@ -1135,7 +1150,20 @@ class _CalculatorPageState extends State<CalculatorPage> {
                       ),
                       textDirection: TextDirection.ltr,
                       textAlign: TextAlign.center,
-                      onChanged: (_) => updateResult(),
+                      onChanged: (value) {
+                        final localized = CalculatorDigitDisplay.format(value, true);
+                        if (localized != value) {
+                          final offset = controller.selection.baseOffset
+                              .clamp(0, localized.length)
+                              .toInt();
+                          controller.value = TextEditingValue(
+                            text: localized,
+                            selection: TextSelection.collapsed(offset: offset),
+                            composing: TextRange.empty,
+                          );
+                        }
+                        updateResult();
+                      },
                       decoration: const InputDecoration(
                         border: OutlineInputBorder(),
                         enabledBorder: OutlineInputBorder(),
