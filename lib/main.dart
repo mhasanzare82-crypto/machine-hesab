@@ -797,7 +797,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
   Future<void> _openPercentageDialog({required bool from}) async {
     final aController = TextEditingController();
     final bController = TextEditingController();
-    double? result;
+    double? calculatedResult;
     String? errorText;
 
     double? readNumber(String value) {
@@ -805,7 +805,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     }
 
     final title = from ? 'محاسبه A درصدِ B' : 'محاسبه A نسبت به B';
-    final result = await showDialog<double>(
+    final dialogResult = await showDialog<double>(
       context: context,
       builder: (dialogContext) {
         return StatefulBuilder(
@@ -817,16 +817,16 @@ class _CalculatorPageState extends State<CalculatorPage> {
               setDialogState(() {
                 errorText = null;
                 if (a == null || b == null) {
-                  result = null;
+                  calculatedResult = null;
                   return;
                 }
                 if (!from && b == 0) {
-                  result = null;
+                  calculatedResult = null;
                   errorText = 'مقدار B نمی‌تواند صفر باشد';
                   return;
                 }
                 final value = from ? (a / 100) * b : (a / b) * 100;
-                result = value.isFinite ? _roundInternal(value) : null;
+                calculatedResult = value.isFinite ? _roundInternal(value) : null;
               });
             }
 
@@ -883,9 +883,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
                           const SizedBox(height: 6),
                           Text(
                             errorText ??
-                                (result == null
+                                (calculatedResult == null
                                     ? '—'
-                                    : formatNumber(result!)),
+                                    : formatNumber(calculatedResult!)),
                             textDirection: TextDirection.ltr,
                             style: TextStyle(
                               fontSize: 24,
@@ -909,7 +909,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                 ElevatedButton(
                   onPressed: result == null || errorText != null
                       ? null
-                      : () => Navigator.pop(dialogContext, result),
+                      : () => Navigator.pop(dialogContext, calculatedResult),
                   child: const Text('اعمال نتیجه'),
                 ),
               ],
@@ -919,20 +919,20 @@ class _CalculatorPageState extends State<CalculatorPage> {
       },
     );
 
+    final aValue = readNumber(aController.text);
+    final bValue = readNumber(bController.text);
     aController.dispose();
     bController.dispose();
 
-    if (result == null || !mounted) return;
+    if (dialogResult == null || aValue == null || bValue == null || !mounted) return;
 
     setState(() {
       _resultJustCalculated = false;
-      final aValue = readNumber(aController.text)!;
-      final bValue = readNumber(bController.text)!;
       expression = from
           ? '${formatNumber(aValue)}% از ${formatNumber(bValue)}'
           : '${formatNumber(aValue)} نسبت به ${formatNumber(bValue)}';
-      display = formatNumber(result);
-      exactCurrentValue = result;
+      display = formatNumber(dialogResult);
+      exactCurrentValue = dialogResult;
       startNewNumber = true;
     });
   }
