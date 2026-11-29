@@ -2094,74 +2094,19 @@ class _CalculatorPageState extends State<CalculatorPage> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: background,
-        appBar: AppBar(
-          backgroundColor: CalculatorColors.get('appBar'),
-          elevation: 0,
-          centerTitle: true,
-          actions: [
-            topActionButton(
-              label: 'محاسبه قبلی',
-              onPressed: previousCalculation,
-              icon: Icons.chevron_left,
-            ),
-            topActionButton(
-              label: 'محاسبه بعدی',
-              onPressed: nextCalculation,
-              icon: Icons.chevron_right,
-            ),
-            topActionButton(
-              label: 'تنظیم اعشار',
-              onPressed: chooseDecimalPlaces,
-              icon: Icons.tune,
-            ),
-            topActionButton(
-              label: 'تنظیمات رنگ‌ها',
-              onPressed: openColorSettings,
-              icon: Icons.palette_outlined,
-            ),
-            topActionButton(
-              label: 'دکمه‌های جانبی',
-              onPressed: openButtonsPage,
-              icon: Icons.grid_view,
-            ),
-
-            // منوی تنظیم اندازه نمایشگر و دکمه‌ها
-            PopupMenuButton<String>(
-              tooltip: 'تنظیم اندازه نمایشگر و دکمه‌ها',
-              icon: const Icon(
-                Icons.aspect_ratio,
-                size: 21,
-              ),
-              onSelected: (value) {
-                if (value == 'layout') {
-                  openLayoutSettings();
-                }
-              },
-              itemBuilder: (context) => const [
-                PopupMenuItem<String>(
-                  value: 'layout',
-                  child: Row(
-                    children: [
-                      Icon(Icons.aspect_ratio),
-                      SizedBox(width: 10),
-                      Text('اندازه نمایشگر و دکمه‌ها'),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
         body: SafeArea(
           child: Column(
             children: [
               buildDisplay(),
               Expanded(
-                child: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: Column(
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: Column(
                       children: [
                         buildRow([
                           numberButton('7', () => inputNumber('7')),
@@ -2219,9 +2164,69 @@ class _CalculatorPageState extends State<CalculatorPage> {
                           utilityButton('%', percent),
                           operatorButton('=', calculate),
                         ]),
-                      ],
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                    Container(
+                      height: 42,
+                      margin: const EdgeInsets.fromLTRB(2, 2, 2, 3),
+                      color: CalculatorColors.get('appBar'),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          topActionButton(
+                            label: 'محاسبه قبلی',
+                            onPressed: previousCalculation,
+                            icon: Icons.chevron_left,
+                          ),
+                          topActionButton(
+                            label: 'محاسبه بعدی',
+                            onPressed: nextCalculation,
+                            icon: Icons.chevron_right,
+                          ),
+                          topActionButton(
+                            label: 'تنظیم اعشار',
+                            onPressed: chooseDecimalPlaces,
+                            icon: Icons.tune,
+                          ),
+                          topActionButton(
+                            label: 'تنظیمات رنگ‌ها',
+                            onPressed: openColorSettings,
+                            icon: Icons.palette_outlined,
+                          ),
+                          topActionButton(
+                            label: 'دکمه‌های جانبی',
+                            onPressed: openButtonsPage,
+                            icon: Icons.grid_view,
+                          ),
+                          PopupMenuButton<String>(
+                            tooltip: 'تنظیم اندازه نمایشگر و دکمه‌ها',
+                            icon: const Icon(Icons.aspect_ratio, size: 21),
+                            padding: EdgeInsets.zero,
+                            onSelected: (value) {
+                              if (value == 'layout') {
+                                openLayoutSettings();
+                              }
+                            },
+                            itemBuilder: (context) => const [
+                              PopupMenuItem<String>(
+                                value: 'layout',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.aspect_ratio),
+                                    SizedBox(width: 10),
+                                    Text('اندازه نمایشگر و دکمه‌ها'),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
