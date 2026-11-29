@@ -790,23 +790,14 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
     _saveHistory();
 
     setState(() {
-      _isResultTransitioning = true;
-      expression = calculationExpression;
+      _isResultTransitioning = false;
+      expression = '';
       display = resultText;
       exactCurrentValue = result;
       firstNumber = null;
       operation = null;
       startNewNumber = true;
       _resultJustCalculated = true;
-    });
-
-    _resultTransitionController.forward(from: 0);
-    Future<void>.delayed(const Duration(milliseconds: 320), () {
-      if (!mounted) return;
-      setState(() {
-        expression = '';
-        _isResultTransitioning = false;
-      });
     });
   }
 
@@ -2240,9 +2231,31 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
     final displayHeight =
         (screenHeight * displayHeightFactor).clamp(120.0, 300.0).toDouble();
     final liveOperationActive = firstNumber != null && operation != null;
-    final liveResultText = liveOperationActive
-        ? (startNewNumber ? '=' : '= $display')
-        : display;
+    final expressionLine = liveOperationActive
+        ? (startNewNumber ? expression : '$expression $display')
+        : (expression.isEmpty ? display : expression);
+    String liveResultText = '';
+    if (liveOperationActive && !startNewNumber) {
+      final secondNumber = parseDisplay(display);
+      double? liveResult;
+      switch (operation) {
+        case '+':
+          liveResult = firstNumber! + secondNumber;
+          break;
+        case '−':
+          liveResult = firstNumber! - secondNumber;
+          break;
+        case '×':
+          liveResult = firstNumber! * secondNumber;
+          break;
+        case '÷':
+          if (secondNumber != 0) liveResult = firstNumber! / secondNumber;
+          break;
+      }
+      if (liveResult != null) {
+        liveResultText = formatNumber(_roundInternal(liveResult));
+      }
+    }
 
     return SizedBox(
       height: displayHeight,
@@ -2262,7 +2275,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                         child: SlideTransition(
                           position: _expressionSlide,
                           child: Text(
-                            localizeDigits(expression),
+                            localizeDigits(expressionLine),
                             maxLines: 1,
                             softWrap: false,
                             textDirection: TextDirection.ltr,
