@@ -832,7 +832,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       return double.tryParse(value.trim().replaceAll(',', ''));
     }
 
-    final title = from ? 'محاسبه A درصدِ B' : 'محاسبه A نسبت به B';
+    final title = from ? 'آ درصد از ب' : 'محاسبه A نسبت به B';
     final dialogResult = await showDialog<double>(
       context: context,
       builder: (dialogContext) {
