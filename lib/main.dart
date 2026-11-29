@@ -2176,10 +2176,11 @@ class _CalculatorPageState extends State<CalculatorPage> {
             height: 22,
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              reverse: true,
+              reverse: false,
               child: Text(
                 localizeDigits(expression),
-                textAlign: TextAlign.right,
+                textDirection: TextDirection.ltr,
+                textAlign: TextAlign.left,
                 style: TextStyle(
                   color: CalculatorColors.get('expressionText'),
                   fontSize: 14,
@@ -2193,13 +2194,14 @@ class _CalculatorPageState extends State<CalculatorPage> {
           Expanded(
             flex: 5,
             child: Align(
-              alignment: Alignment.centerRight,
+              alignment: Alignment.centerLeft,
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                reverse: true,
+                reverse: false,
                 child: Text(
                   localizeDigits(display),
-                  textAlign: TextAlign.right,
+                  textDirection: TextDirection.ltr,
+                  textAlign: TextAlign.left,
                   style: TextStyle(
                     color: CalculatorColors.get('displayText'),
                     fontSize: resultFontSize,
