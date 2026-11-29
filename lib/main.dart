@@ -1980,8 +1980,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
                         buildRow([
                           operatorButton('+', () => selectOperator('+')),
                           operatorButton('-', () => selectOperator('−')),
-                          operatorButton('*', () => selectOperator('×')),
-                          operatorButton('/', () => selectOperator('÷')),
+                          operatorButton('×', () => selectOperator('×')),
+                          operatorButton('÷', () => selectOperator('÷')),
                         ]),
                         buildRow([
                           utilityButton('AC', clearAll),
