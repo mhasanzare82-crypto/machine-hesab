@@ -2237,10 +2237,48 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
     final screenHeight = MediaQuery.of(context).size.height;
     final displayHeight =
         (screenHeight * displayHeightFactor).clamp(120.0, 300.0).toDouble();
-    final liveOperationActive = firstNumber != null && operation != null;
-    final liveResultText = liveOperationActive
-        ? (startNewNumber ? '=' : '= $display')
+
+    // هنگام ورود عملوند دوم، عبارت کامل در خط بالا و پیش‌نمایش نتیجه در خط پایین است.
+    final operationActive = firstNumber != null && operation != null;
+    final upperLine = operationActive
+        ? '${formatNumber(firstNumber!)} $operation${startNewNumber ? '' : ' $display'}'
         : display;
+
+    String lowerLine = '';
+    if (operationActive) {
+      if (startNewNumber) {
+        lowerLine = formatNumber(firstNumber!);
+      } else {
+        final second = parseDisplay(display);
+        double? preview;
+        switch (operation) {
+          case '+':
+            preview = firstNumber! + second;
+            break;
+          case '−':
+            preview = firstNumber! - second;
+            break;
+          case '×':
+            preview = firstNumber! * second;
+            break;
+          case '÷':
+            if (second != 0) preview = firstNumber! / second;
+            break;
+        }
+        lowerLine = preview == null ? 'Error' : formatNumber(_roundInternal(preview));
+      }
+    } else if (_isResultTransitioning) {
+      lowerLine = display;
+    }
+
+    final upperText = _isResultTransitioning ? expression : upperLine;
+    final lowerText = _isResultTransitioning ? display : lowerLine;
+    final upperColor = _resultJustCalculated && !_isResultTransitioning
+        ? const Color(0xFFF4F4F4)
+        : const Color(0xFFF4F4F4);
+    final lowerColor = _isResultTransitioning
+        ? const Color(0xFFF4F4F4)
+        : const Color(0xFF858585);
 
     return SizedBox(
       height: displayHeight,
@@ -2253,13 +2291,14 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
               height: 44,
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
+                reverse: true,
                 child: _isResultTransitioning
                     ? FadeTransition(
                         opacity: ReverseAnimation(_expressionFade),
                         child: SlideTransition(
                           position: _expressionSlide,
                           child: Text(
-                            localizeDigits(expression),
+                            localizeDigits(upperText),
                             maxLines: 1,
                             softWrap: false,
                             textDirection: TextDirection.ltr,
@@ -2273,12 +2312,12 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                         ),
                       )
                     : Text(
-                        localizeDigits(expression),
+                        localizeDigits(upperText),
                         maxLines: 1,
                         softWrap: false,
                         textDirection: TextDirection.ltr,
-                        style: const TextStyle(
-                          color: Color(0xFFF4F4F4),
+                        style: TextStyle(
+                          color: upperColor,
                           fontSize: 30,
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w300,
@@ -2291,34 +2330,37 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
               height: 60,
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                child: _isResultTransitioning
-                    ? FadeTransition(
-                        opacity: _resultFade,
-                        child: Text(
-                          localizeDigits(liveResultText),
-                          maxLines: 1,
-                          softWrap: false,
-                          textDirection: TextDirection.ltr,
-                          style: TextStyle(
-                            color: const Color(0xFF858585),
-                            fontSize: resultFontSize.clamp(24, 48),
-                            fontFamily: 'Poppins',
-                            fontWeight: FontWeight.w300,
+                reverse: true,
+                child: lowerText.isEmpty
+                    ? const SizedBox.shrink()
+                    : _isResultTransitioning
+                        ? FadeTransition(
+                            opacity: _resultFade,
+                            child: Text(
+                              localizeDigits(lowerText),
+                              maxLines: 1,
+                              softWrap: false,
+                              textDirection: TextDirection.ltr,
+                              style: TextStyle(
+                                color: lowerColor,
+                                fontSize: resultFontSize.clamp(24, 48),
+                                fontFamily: 'Poppins',
+                                fontWeight: FontWeight.w300,
+                              ),
+                            ),
+                          )
+                        : Text(
+                            localizeDigits(lowerText),
+                            maxLines: 1,
+                            softWrap: false,
+                            textDirection: TextDirection.ltr,
+                            style: TextStyle(
+                              color: lowerColor,
+                              fontSize: resultFontSize.clamp(24, 48),
+                              fontFamily: 'Poppins',
+                              fontWeight: FontWeight.w300,
+                            ),
                           ),
-                        ),
-                      )
-                    : Text(
-                        localizeDigits(liveResultText),
-                        maxLines: 1,
-                        softWrap: false,
-                        textDirection: TextDirection.ltr,
-                        style: TextStyle(
-                          color: const Color(0xFF858585),
-                          fontSize: resultFontSize.clamp(24, 48),
-                          fontFamily: 'Poppins',
-                          fontWeight: FontWeight.w300,
-                        ),
-                      ),
               ),
             ),
           ],
