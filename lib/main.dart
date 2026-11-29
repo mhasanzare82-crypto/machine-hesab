@@ -873,10 +873,11 @@ class _CalculatorPageState extends State<CalculatorPage> {
                         signed: true,
                       ),
                       textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.center,
                       onChanged: (_) => updateResult(),
-                      decoration: const InputDecoration(
-                        labelText: 'مقدار A',
-                        hintText: 'عدد اول را وارد کنید',
+                      decoration: InputDecoration(
+                        hintText: from ? '{A}' : 'عدد اول را وارد کنید',
+                        labelText: from ? null : 'مقدار A',
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -887,13 +888,26 @@ class _CalculatorPageState extends State<CalculatorPage> {
                         signed: true,
                       ),
                       textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.center,
                       onChanged: (_) => updateResult(),
-                      decoration: const InputDecoration(
-                        labelText: 'مقدار B',
-                        hintText: 'عدد دوم را وارد کنید',
+                      decoration: InputDecoration(
+                        hintText: from ? '{B}' : 'عدد دوم را وارد کنید',
+                        labelText: from ? null : 'مقدار B',
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    if (from) ...[
+                      const SizedBox(height: 14),
+                      Text(
+                        '${aController.text.trim().isEmpty ? '{A}' : aController.text.trim()} درصد از عدد ${bController.text.trim().isEmpty ? '{B}' : bController.text.trim()} برابر است با',
+                        textAlign: TextAlign.center,
+                        textDirection: TextDirection.rtl,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
