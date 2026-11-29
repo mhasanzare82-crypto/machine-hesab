@@ -2290,13 +2290,13 @@ class _CalculatorPageState extends State<CalculatorPage> {
                           numberButton('0', () => inputNumber('0')),
                           numberButton('00', () => inputNumber('00')),
                           numberButton('.', inputDecimal),
-                          operatorButton('=', calculate),
+                          operatorButton('÷', () => selectOperator('÷')),
                         ]),
                         buildRow([
                           operatorButton('+', () => selectOperator('+')),
                           operatorButton('-', () => selectOperator('−')),
                           operatorButton('×', () => selectOperator('×')),
-                          operatorButton('÷', () => selectOperator('÷')),
+                          operatorButton('=', calculate),
                         ]),
                         buildRow([
                           utilityButton('AC', clearAll),
