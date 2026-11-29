@@ -941,7 +941,6 @@ class _CalculatorPageState extends State<CalculatorPage> {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                    ],
                     const SizedBox(height: 12),
                     Container(
                       width: double.infinity,
