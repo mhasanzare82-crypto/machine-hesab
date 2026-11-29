@@ -1401,7 +1401,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       // اگر فرمول با یک عملگر شروع شود، عدد فعلی نمایشگر به‌عنوان
       // عملوند اول در نظر گرفته می‌شود؛ مثلاً *50 یعنی عدد فعلی × 50.
       final startsWithCurrentValueOperator =
-          RegExp(r'^[+\\-−*/×÷]').hasMatch(formulaText);
+          RegExp(r'^[+\-−*/×÷]').hasMatch(formulaText);
 
       if (startsWithCurrentValueOperator) {
         final currentValue = exactCurrentValue ?? parseDisplay(display);
