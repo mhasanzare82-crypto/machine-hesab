@@ -944,6 +944,18 @@ class _CalculatorPageState extends State<CalculatorPage> {
                 ),
               ),
               actions: [
+                IconButton(
+                  tooltip: 'پاک کردن محاسبه',
+                  onPressed: () {
+                    aController.clear();
+                    bController.clear();
+                    setDialogState(() {
+                      calculatedResult = null;
+                      errorText = null;
+                    });
+                  },
+                  icon: const Icon(Icons.delete_outline),
+                ),
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext),
                   child: const Text('بستن'),
