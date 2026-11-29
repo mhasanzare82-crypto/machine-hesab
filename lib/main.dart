@@ -1923,13 +1923,18 @@ class _CalculatorPageState extends State<CalculatorPage> {
     String text,
     VoidCallback onPressed, {
     VoidCallback? onHold4Seconds,
+    bool isSlotButton = false,
   }) {
     return squareButton(
       text: text,
       onPressed: onPressed,
       background: CalculatorColors.get('operator'),
       textColor: Colors.white,
-      fontSize: text.length > 5 ? 12 : buttonFontSize,
+      // دکمه‌های X، Y، Z و آ اندازه مستقل دارند؛
+      // سایر دکمه‌ها دقیقاً از یک اندازه فونت مشترک استفاده می‌کنند.
+      fontSize: isSlotButton
+          ? (text.length > 5 ? 12 : 22)
+          : buttonFontSize,
       fontWeight: FontWeight.bold,
       onHold4Seconds: onHold4Seconds,
     );
@@ -2119,6 +2124,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                             slotNames['x'] ?? 'x',
                             () => tapSlot('x'),
                             onHold4Seconds: () => chooseSlotButton('x'),
+                            isSlotButton: true,
                           ),
                         ]),
                         buildRow([
@@ -2129,6 +2135,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                             slotNames['y'] ?? 'y',
                             () => tapSlot('y'),
                             onHold4Seconds: () => chooseSlotButton('y'),
+                            isSlotButton: true,
                           ),
                         ]),
                         buildRow([
@@ -2139,20 +2146,18 @@ class _CalculatorPageState extends State<CalculatorPage> {
                             slotNames['z'] ?? 'z',
                             () => tapSlot('z'),
                             onHold4Seconds: () => chooseSlotButton('z'),
+                            isSlotButton: true,
                           ),
                         ]),
                         buildRow([
                           numberButton('0', () => inputNumber('0')),
-                          numberButton(
-                            '00',
-                            () => inputNumber('00'),
-                            fontSize: 18,
-                          ),
+                          numberButton('00', () => inputNumber('00')),
                           numberButton('.', inputDecimal),
                           operatorButton(
                             slotNames['a'] ?? 'آ',
                             () => tapSlot('a'),
                             onHold4Seconds: () => chooseSlotButton('a'),
+                            isSlotButton: true,
                           ),
                         ]),
                         buildRow([
