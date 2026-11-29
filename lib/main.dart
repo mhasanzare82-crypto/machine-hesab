@@ -2290,7 +2290,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                         ),
                       )
                     : Text(
-                        localizeDigits(expression),
+                        localizeDigits(expressionLine),
                         maxLines: 1,
                         softWrap: false,
                         textDirection: TextDirection.ltr,
