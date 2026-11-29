@@ -1171,7 +1171,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                     isIncrease = !isIncrease;
                     updateResult();
                   },
-                  child: Text(isIncrease ? '− منفی' : '+ مثبت'),
+                  child: Text(isIncrease ? '+ مثبت' : '− منفی'),
                 ),
                 ElevatedButton(
                   onPressed: calculatedResult == null || errorText != null
@@ -1200,7 +1200,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
     setState(() {
       _resultJustCalculated = false;
-      final action = dialogResult >= aValue ? 'افزایش' : 'کاهش';
+      final action = isIncrease ? 'افزایش' : 'کاهش';
       expression =
           '${formatNumber(aValue)} با ${formatNumber(bValue)}٪ $action';
       display = formatNumber(dialogResult);
