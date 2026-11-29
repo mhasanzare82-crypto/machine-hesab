@@ -1396,6 +1396,33 @@ class _CalculatorPageState extends State<CalculatorPage> {
     }
 
     if (item.type == 'formula') {
+      final formulaText = item.value.trim();
+
+      // اگر فرمول با یک عملگر شروع شود، عدد فعلی نمایشگر به‌عنوان
+      // عملوند اول در نظر گرفته می‌شود؛ مثلاً *50 یعنی عدد فعلی × 50.
+      final startsWithCurrentValueOperator =
+          RegExp(r'^[+\\-−*/×÷]').hasMatch(formulaText);
+
+      if (startsWithCurrentValueOperator) {
+        final currentValue = exactCurrentValue ?? parseDisplay(display);
+
+        try {
+          final completeFormula = '${currentValue.toString()}$formulaText';
+          final result = _roundInternal(evaluateFormula(completeFormula, {}));
+
+          setState(() {
+            _resultJustCalculated = false;
+            expression = '${formatNumber(currentValue)} $formulaText';
+            display = formatNumber(result);
+            exactCurrentValue = result;
+            startNewNumber = true;
+          });
+        } catch (e) {
+          _showMessage('فرمول قابل محاسبه نیست: $e');
+        }
+        return;
+      }
+
       final variables = RegExp(r'\b[A-Za-z][A-Za-z0-9_]*\b')
           .allMatches(item.value)
           .map((m) => m.group(0)!)
