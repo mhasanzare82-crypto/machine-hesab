@@ -7,6 +7,7 @@ on:
       - feature/precision-and-persistence
       - feature/calculator-number-fonts
       - feature/live-result-display-yz
+      - feature/calculator-number-fonts-30
 
 permissions:
   contents: read
