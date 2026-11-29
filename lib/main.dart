@@ -886,6 +886,52 @@ class _CalculatorPageState extends State<CalculatorPage> {
               });
             }
 
+            Widget buildPercentageInput(
+              String label,
+              TextEditingController controller, {
+              bool autofocus = false,
+            }) {
+              return Row(
+                textDirection: TextDirection.rtl,
+                children: [
+                  SizedBox(
+                    width: 24,
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: controller,
+                      autofocus: autofocus,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                        signed: true,
+                      ),
+                      textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.center,
+                      onChanged: (_) => updateResult(),
+                      decoration: const InputDecoration(
+                        border: OutlineInputBorder(),
+                        enabledBorder: OutlineInputBorder(),
+                        focusedBorder: OutlineInputBorder(),
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            }
+
             return AlertDialog(
               title: Text(title, textAlign: TextAlign.center),
               content: SizedBox(
@@ -893,34 +939,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    TextField(
-                      controller: aController,
-                      autofocus: true,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                        signed: true,
-                      ),
-                      textDirection: TextDirection.ltr,
-                      textAlign: TextAlign.center,
-                      onChanged: (_) => updateResult(),
-                      decoration: InputDecoration(
-                        hintText: from ? '{آ}' : 'آ',
-                      ),
-                    ),
+                    buildPercentageInput('آ', aController, autofocus: true),
                     const SizedBox(height: 12),
-                    TextField(
-                      controller: bController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                        signed: true,
-                      ),
-                      textDirection: TextDirection.ltr,
-                      textAlign: TextAlign.center,
-                      onChanged: (_) => updateResult(),
-                      decoration: InputDecoration(
-                        hintText: from ? '{ب}' : 'ب',
-                      ),
-                    ),
+                    buildPercentageInput('ب', bController),
                     const SizedBox(height: 14),
                     Text(
                       from
@@ -1082,6 +1103,52 @@ class _CalculatorPageState extends State<CalculatorPage> {
               return '$aText با $bText درصد $action برابر است با';
             }
 
+            Widget buildPercentageInput(
+              String label,
+              TextEditingController controller, {
+              bool autofocus = false,
+            }) {
+              return Row(
+                textDirection: TextDirection.rtl,
+                children: [
+                  SizedBox(
+                    width: 24,
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: controller,
+                      autofocus: autofocus,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                        signed: true,
+                      ),
+                      textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.center,
+                      onChanged: (_) => updateResult(),
+                      decoration: const InputDecoration(
+                        border: OutlineInputBorder(),
+                        enabledBorder: OutlineInputBorder(),
+                        focusedBorder: OutlineInputBorder(),
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            }
+
             return AlertDialog(
               title: const Text(
                 'افزایش یا کاهش درصدی',
@@ -1102,34 +1169,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    TextField(
-                      controller: aController,
-                      autofocus: true,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                        signed: true,
-                      ),
-                      textDirection: TextDirection.ltr,
-                      textAlign: TextAlign.center,
-                      onChanged: (_) => updateResult(),
-                      decoration: const InputDecoration(
-                        hintText: 'آ',
-                      ),
-                    ),
+                    buildPercentageInput('آ', aController, autofocus: true),
                     const SizedBox(height: 12),
-                    TextField(
-                      controller: bController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                        signed: true,
-                      ),
-                      textDirection: TextDirection.ltr,
-                      textAlign: TextAlign.center,
-                      onChanged: (_) => updateResult(),
-                      decoration: const InputDecoration(
-                        hintText: 'ب',
-                      ),
-                    ),
+                    buildPercentageInput('ب', bController),
                     const SizedBox(height: 14),
                     Text(
                       localizeDigits(description()),
