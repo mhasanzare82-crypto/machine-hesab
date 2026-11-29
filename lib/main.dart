@@ -523,7 +523,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
       case 'A% FROM B':
         return 'A% FROM B';
       case 'A%B=?':
-        return 'A%B=?';
+      case 'آ، چند درصد از ب؟':
+        return 'آ، چند درصد از ب؟';
       case 'فرمول‌ها':
         return 'فرمول‌ها';
       case 'درصد عدد جاری':
@@ -832,7 +833,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       return double.tryParse(value.trim().replaceAll(',', ''));
     }
 
-    final title = from ? 'آ درصد از ب چقدر می‌شود؟' : 'محاسبه A نسبت به B';
+    final title = from ? 'آ درصد از ب چقدر می‌شود؟' : 'آ، چند درصد از ب است؟';
     final dialogResult = await showDialog<double>(
       context: context,
       builder: (dialogContext) {
@@ -876,8 +877,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
                       textAlign: TextAlign.center,
                       onChanged: (_) => updateResult(),
                       decoration: InputDecoration(
-                        hintText: from ? '{A}' : 'عدد اول را وارد کنید',
-                        labelText: from ? null : 'مقدار A',
+                        hintText: from ? '{A}' : '{آ}',
+                        labelText: from ? null : 'آ',
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -891,14 +892,15 @@ class _CalculatorPageState extends State<CalculatorPage> {
                       textAlign: TextAlign.center,
                       onChanged: (_) => updateResult(),
                       decoration: InputDecoration(
-                        hintText: from ? '{B}' : 'عدد دوم را وارد کنید',
-                        labelText: from ? null : 'مقدار B',
+                        hintText: from ? '{B}' : '{ب}',
+                        labelText: from ? null : 'ب',
                       ),
                     ),
-                    if (from) ...[
-                      const SizedBox(height: 14),
-                      Text(
-                        '${aController.text.trim().isEmpty ? '{A}' : aController.text.trim()} درصد از عدد ${bController.text.trim().isEmpty ? '{B}' : bController.text.trim()} برابر است با',
+                    const SizedBox(height: 14),
+                    Text(
+                      from
+                          ? '${aController.text.trim().isEmpty ? '{A}' : aController.text.trim()} درصد از عدد ${bController.text.trim().isEmpty ? '{B}' : bController.text.trim()} برابر است با'
+                          : '${aController.text.trim().isEmpty ? '{آ}' : aController.text.trim()}، چند درصد از ${bController.text.trim().isEmpty ? '{ب}' : bController.text.trim()} است؟',
                         textAlign: TextAlign.center,
                         textDirection: TextDirection.rtl,
                         style: const TextStyle(
@@ -927,7 +929,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                             errorText ??
                                 (calculatedResult == null
                                     ? '—'
-                                    : formatNumber(calculatedResult!)),
+                                    : '${formatNumber(calculatedResult!)}${from ? '' : '٪'}'),
                             textDirection: TextDirection.ltr,
                             style: TextStyle(
                               fontSize: 24,
@@ -984,7 +986,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       _resultJustCalculated = false;
       expression = from
           ? '${formatNumber(aValue)}% از ${formatNumber(bValue)}'
-          : '${formatNumber(aValue)} نسبت به ${formatNumber(bValue)}';
+          : '${formatNumber(aValue)}، چند درصد از ${formatNumber(bValue)} است؟';
       display = formatNumber(dialogResult);
       exactCurrentValue = dialogResult;
       startNewNumber = true;
@@ -1337,7 +1339,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       'TXT خروجی': exportTxt,
       'ذخیره‌ها': showSaved,
       'A% FROM B': percentageFrom,
-      'A%B=?': percentageOf,
+      'آ، چند درصد از ب؟': percentageOf,
       'فرمول‌ها': () {
         Navigator.pushNamed(context, '/formulas');
       },
