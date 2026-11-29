@@ -96,6 +96,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
   bool _resultJustCalculated = false;
 
   int decimalPlaces = 2;
+  bool usePersianDigits = false;
   int historyIndex = -1;
 
   final List<SavedCalculation> history = [];
@@ -184,6 +185,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     if (!mounted) return;
     setState(() {
       decimalPlaces = (prefs.getInt(_decimalPlacesKey) ?? 2).clamp(0, 10).toInt();
+      usePersianDigits = prefs.getBool('calculator_use_persian_digits') ?? false;
       history
         ..clear()
         ..addAll(readList(_historyKey));
@@ -550,6 +552,19 @@ class _CalculatorPageState extends State<CalculatorPage> {
   // ==========================================
   // قالب‌بندی اعداد
   // ==========================================
+
+  String localizeDigits(String value) {
+    if (!usePersianDigits) return value;
+    const english = '0123456789';
+    const persian = '۰۱۲۳۴۵۶۷۸۹';
+    final result = StringBuffer();
+    for (final rune in value.runes) {
+      final character = String.fromCharCode(rune);
+      final index = english.indexOf(character);
+      result.write(index >= 0 ? persian[index] : character);
+    }
+    return result.toString();
+  }
 
   String formatInput(String value) {
     if (value.isEmpty) return '0';
@@ -1485,8 +1500,9 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
   Future<void> chooseDecimalPlaces() async {
     int selected = decimalPlaces;
+    bool selectedPersianDigits = usePersianDigits;
 
-    final result = await showDialog<int>(
+    final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
@@ -1507,11 +1523,54 @@ class _CalculatorPageState extends State<CalculatorPage> {
                   });
                 },
               ),
+              const SizedBox(height: 10),
+              const Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  'نحوه نمایش اعداد',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _digitModeButton(
+                        label: 'English 123',
+                        selected: !selectedPersianDigits,
+                        onTap: () {
+                          setDialogState(() {
+                            selectedPersianDigits = false;
+                          });
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _digitModeButton(
+                        label: 'فارسی ۱۲۳',
+                        selected: selectedPersianDigits,
+                        onTap: () {
+                          setDialogState(() {
+                            selectedPersianDigits = true;
+                          });
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(ctx, selected),
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('انصراف'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
               child: const Text('تأیید'),
             ),
           ],
@@ -1519,12 +1578,41 @@ class _CalculatorPageState extends State<CalculatorPage> {
       ),
     );
 
-    if (result != null && mounted) {
+    if (result == true && mounted) {
       setState(() {
-        decimalPlaces = result.clamp(0, 10).toInt();
+        decimalPlaces = selected.clamp(0, 10).toInt();
+        usePersianDigits = selectedPersianDigits;
       });
       await _saveDecimalPlaces();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('calculator_use_persian_digits', usePersianDigits);
     }
+  }
+
+  Widget _digitModeButton({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return OutlinedButton(
+      onPressed: onTap,
+      style: OutlinedButton.styleFrom(
+        backgroundColor: selected
+            ? Colors.amber.withOpacity(0.18)
+            : Colors.transparent,
+        foregroundColor: selected ? Colors.amber : Colors.white,
+        side: BorderSide(
+          color: selected ? Colors.amber : Colors.white38,
+          width: selected ? 1.5 : 1,
+        ),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+      ),
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      ),
+    );
   }
 
   // ==========================================
@@ -1884,7 +1972,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
               vertical: 1,
             ),
             child: Text(
-              text,
+              localizeDigits(text),
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -2009,7 +2097,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 1),
                     child: Text(
-                      '${item.expression} = ${item.result}',
+                      localizeDigits('${item.expression} = ${item.result}'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.left,
@@ -2018,7 +2106,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                         color: CalculatorColors.get('expressionText')
                             .withOpacity(0.38),
                         fontSize: 11,
-                        fontFamily: 'monospace',
+                        fontFamily: usePersianDigits ? null : 'monospace',
                       ),
                     ),
                   );
@@ -2033,12 +2121,12 @@ class _CalculatorPageState extends State<CalculatorPage> {
               scrollDirection: Axis.horizontal,
               reverse: true,
               child: Text(
-                expression,
+                localizeDigits(expression),
                 textAlign: TextAlign.right,
                 style: TextStyle(
                   color: CalculatorColors.get('expressionText'),
                   fontSize: 14,
-                  fontFamily: 'monospace',
+                  fontFamily: usePersianDigits ? null : 'monospace',
                 ),
               ),
             ),
@@ -2053,14 +2141,14 @@ class _CalculatorPageState extends State<CalculatorPage> {
                 scrollDirection: Axis.horizontal,
                 reverse: true,
                 child: Text(
-                  display,
+                  localizeDigits(display),
                   textAlign: TextAlign.right,
                   style: TextStyle(
                     color: CalculatorColors.get('displayText'),
                     fontSize: resultFontSize,
                     fontWeight: FontWeight.w500,
                     letterSpacing: 1,
-                    fontFamily: 'monospace',
+                    fontFamily: usePersianDigits ? null : 'monospace',
                   ),
                 ),
               ),
