@@ -2494,7 +2494,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
               label: 'تنظیمات',
             ),
             NavigationDestination(
-              icon: Icon(Icons.functions_outlined),
+              icon: Icon(Icons.grid_view),
               selectedIcon: Icon(Icons.functions),
               label: 'محاسبات جانبی',
             ),
