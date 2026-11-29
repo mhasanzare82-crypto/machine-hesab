@@ -2006,6 +2006,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     double? fontSize,
     FontWeight fontWeight = FontWeight.w600,
     VoidCallback? onHold4Seconds,
+    IconData? icon,
   }) {
     Timer? holdTimer;
     bool holdTriggered = false;
@@ -2057,17 +2058,23 @@ class _CalculatorPageState extends State<CalculatorPage> {
               horizontal: 2,
               vertical: 1,
             ),
-            child: Text(
-              localizeDigits(text),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: textColor,
-                fontSize: fontSize ?? buttonFontSize,
-                fontWeight: fontWeight,
-              ),
-            ),
+            child: icon == null
+                ? Text(
+                    localizeDigits(text),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: fontSize ?? buttonFontSize,
+                      fontWeight: fontWeight,
+                    ),
+                  )
+                : Icon(
+                    icon,
+                    color: textColor,
+                    size: (fontSize ?? buttonFontSize) + 4,
+                  ),
           ),
         ),
       ),
@@ -2124,6 +2131,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     String text,
     VoidCallback onPressed, {
     double? fontSize,
+    IconData? icon,
   }) {
     return squareButton(
       text: text,
@@ -2131,6 +2139,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
       background: CalculatorColors.get('utility'),
       textColor: CalculatorColors.get('buttonText'),
       fontSize: fontSize ?? buttonFontSize,
+      icon: icon,
     );
   }
 
@@ -2322,7 +2331,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
                         ]),
                         buildRow([
                           utilityButton('AC', clearAll),
-                          utilityButton('Back', backspace),
+                          utilityButton('', backspace, icon: Icons.backspace_outlined),
                           utilityButton('%', percent),
                           operatorButton('=', calculate),
                         ]),
