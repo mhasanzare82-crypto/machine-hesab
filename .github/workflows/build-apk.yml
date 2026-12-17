@@ -8,6 +8,7 @@ on:
       - feature/calculator-number-fonts
       - feature/live-result-display-yz
       - feature/calculator-number-fonts-30
+      - feature/six-calculation-cards
 
 permissions:
   contents: read
