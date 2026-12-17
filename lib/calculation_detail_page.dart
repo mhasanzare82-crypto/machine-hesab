@@ -199,9 +199,12 @@ class _CalculationDetailPageState extends State<CalculationDetailPage> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: SelectableText(
-                        isLiquidation
-                            ? (_result! + (widget.definition.kind == CalculationKind.liquidationDistance ? '٪' : 'x'))
-                            : _result!,
+                        widget.definition.kind == CalculationKind.percentageOfB ||
+                                widget.definition.kind == CalculationKind.liquidationDistance
+                            ? '$_result٪'
+                            : widget.definition.kind == CalculationKind.liquidationLeverage
+                                ? '$_result x'
+                                : _result!,
                         textAlign: TextAlign.center,
                         style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w600, color: Color(0xFF242424)),
                       ),
