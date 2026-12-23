@@ -2683,6 +2683,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
     );
   }
 
+  Widget buildSettingsTab() {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
