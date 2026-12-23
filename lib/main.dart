@@ -2615,8 +2615,74 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
 
     String formatLiquidationDistance(double value) {
       if (value <= 0) return '—';
-      final percent = 100 / value;
-      return '${percent.toStringAsFixed(4).replaceFirst(RegExp(r'\\.?0+
+      var formatted = (100 / value).toStringAsFixed(4);
+      while (formatted.contains('.') && formatted.endsWith('0')) {
+        formatted = formatted.substring(0, formatted.length - 1);
+      }
+      if (formatted.endsWith('.')) {
+        formatted = formatted.substring(0, formatted.length - 1);
+      }
+      return formatted + '٪';
+    }
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          return AlertDialog(
+            title: const Text('محاسبه اهرم', textAlign: TextAlign.center),
+            content: SizedBox(
+              width: 360,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('فاصله تقریبی تا لیکویید شدن'),
+                  const SizedBox(height: 8),
+                  Text(
+                    formatLiquidationDistance(leverage),
+                    style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: Colors.tealAccent),
+                  ),
+                  const SizedBox(height: 22),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('اهرم'),
+                      Text(leverage.round().toString() + 'x', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Slider(
+                      min: 0,
+                      max: 300,
+                      divisions: 300,
+                      value: leverage,
+                      label: leverage.round().toString() + 'x',
+                      onChanged: (value) => setDialogState(() => leverage = value),
+                    ),
+                  ),
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [Text('۰'), Text('۱۵۰'), Text('۳۰۰')],
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'محاسبه تخمینی با فرمول ۱۰۰ ÷ اهرم؛ این مقدار قیمت دقیق لیکوییدیشن صرافی نیست.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 11, color: Colors.white60),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('بستن')),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
