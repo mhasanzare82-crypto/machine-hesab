@@ -1877,7 +1877,8 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
           final result = _roundInternal(evaluateFormula(completeFormula, {}));
           setState(() {
             _resultJustCalculated = false;
-            expression = '${formatNumber(currentValue)} $formulaText';
+            // پس از اجرای عملیات سفارشی، نتیجه باید در خط اصلی نمایشگر دیده شود.
+            expression = '';
             display = formatInput(result.toString());
             exactCurrentValue = result;
             startNewNumber = true;
@@ -1949,10 +1950,14 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
 
           setState(() {
             _resultJustCalculated = false;
-            expression = '${formatNumber(currentValue)} $formulaText';
-            display = formatNumber(result);
+            // فرمول‌های شروع‌شونده با عملگر نیز نتیجه را مستقیماً نمایش می‌دهند.
+            expression = '';
+            display = formatInput(result.toString());
             exactCurrentValue = result;
             startNewNumber = true;
+            firstNumber = null;
+            operation = null;
+            _currentOperandIsPercent = false;
           });
         } catch (e) {
           _showMessage('فرمول قابل محاسبه نیست: $e');
