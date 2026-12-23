@@ -2661,9 +2661,12 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                       onChanged: (value) => setDialogState(() => leverage = value),
                     ),
                   ),
-                  const Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [Text('۰'), Text('۱۵۰'), Text('۳۰۰')],
+                  const Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [Text('۰'), Text('۱۵۰'), Text('۳۰۰')],
+                    ),
                   ),
                   const SizedBox(height: 8),
                   const Text(
