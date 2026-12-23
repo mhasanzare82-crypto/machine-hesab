@@ -2487,33 +2487,33 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                   child: Column(
                     children: [
                       buildRow([
-                        operatorButton('÷', () => selectOperator('÷')),
                         customSlotButton('a', operatorStyle: false),
                         utilityButton('%', percent),
                         customSlotButton('b', operatorStyle: true),
+                        operatorButton('÷', () => selectOperator('÷')),
                       ]),
                       buildRow([
-                        operatorButton('×', () => selectOperator('×')),
-                        numberButton('1', () => inputNumber('1')),
-                        numberButton('2', () => inputNumber('2')),
-                        numberButton('3', () => inputNumber('3')),
-                      ]),
-                      buildRow([
-                        operatorButton('−', () => selectOperator('−')),
-                        numberButton('4', () => inputNumber('4')),
-                        numberButton('5', () => inputNumber('5')),
-                        numberButton('6', () => inputNumber('6')),
-                      ]),
-                      buildRow([
-                        operatorButton('+', () => selectOperator('+')),
                         numberButton('7', () => inputNumber('7')),
                         numberButton('8', () => inputNumber('8')),
                         numberButton('9', () => inputNumber('9')),
+                        operatorButton('×', () => selectOperator('×')),
+                      ]),
+                      buildRow([
+                        numberButton('4', () => inputNumber('4')),
+                        numberButton('5', () => inputNumber('5')),
+                        numberButton('6', () => inputNumber('6')),
+                        operatorButton('−', () => selectOperator('−')),
+                      ]),
+                      buildRow([
+                        numberButton('1', () => inputNumber('1')),
+                        numberButton('2', () => inputNumber('2')),
+                        numberButton('3', () => inputNumber('3')),
+                        operatorButton('+', () => selectOperator('+')),
                       ]),
                       buildRow([
                         utilityButton('AC', clearAll),
-                        numberButton('.', inputDecimal),
                         numberButton('0', () => inputNumber('0')),
+                        numberButton('.', inputDecimal),
                         operatorButton('=', calculate),
                       ]),
                     ],
