@@ -187,7 +187,7 @@ class _FormulasPageState extends State<FormulasPage> {
                       child: ListTile(
                         title: Text(item.name),
                         subtitle: Text(
-                          '${_typeName(item.type)}: ${item.value}',
+                          '${_typeName(item.type)}: ${item.value.startsWith('expression:') ? item.value.substring('expression:'.length) : item.value}',
                           textDirection: TextDirection.ltr,
                         ),
                         leading: Icon(
