@@ -9,7 +9,6 @@ import 'formulas_page.dart';
 import 'custom_buttons_page.dart';
 import 'add_button_page.dart';
 import 'color_settings_page.dart';
-import 'calculation_home_page.dart';
 import 'digit_utils.dart';
 
 Future<void> main() async {
@@ -74,9 +73,8 @@ class AdvancedCalculatorApp extends StatelessWidget {
         '/add-button': (_) => const AddButtonPage(),
         '/formulas': (_) => const FormulasPage(),
         '/colors': (_) => const ColorSettingsPage(),
-        '/legacy-calculator': (_) => const CalculatorPage(),
       },
-      home: const CalculationHomePage(),
+      home: const CalculatorPage(),
     );
   }
 }
