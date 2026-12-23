@@ -79,7 +79,7 @@ class _AddButtonPageState extends State<AddButtonPage> {
 
     if (type == 'function' && function == 'customExpression') {
       final expression = valueController.text.trim();
-      if (!RegExp(r'^[+\\-−*/×÷]').hasMatch(expression)) {
+      if (!RegExp(r'^[+\-−*/×÷]').hasMatch(expression)) {
         _message('عبارت باید با یک عملگر شروع شود؛ مانند *0.00026');
         return;
       }
