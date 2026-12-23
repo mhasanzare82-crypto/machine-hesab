@@ -1869,6 +1869,28 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
     }
 
     if (item.type == 'function') {
+      if (item.value.startsWith('expression:')) {
+        final formulaText = item.value.substring('expression:'.length).trim();
+        final currentValue = exactCurrentValue ?? parseDisplay(display);
+        try {
+          final completeFormula = '${currentValue.toString()}$formulaText';
+          final result = _roundInternal(evaluateFormula(completeFormula, {}));
+          setState(() {
+            _resultJustCalculated = false;
+            expression = '${formatNumber(currentValue)} $formulaText';
+            display = formatNumber(result);
+            exactCurrentValue = result;
+            startNewNumber = true;
+            firstNumber = null;
+            operation = null;
+            _currentOperandIsPercent = false;
+          });
+        } catch (_) {
+          _showMessage('عملیات دکمه قابل محاسبه نیست');
+        }
+        return;
+      }
+
       switch (item.value) {
         case 'percent':
           percent();
