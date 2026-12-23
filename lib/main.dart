@@ -60,7 +60,7 @@ class AdvancedCalculatorApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'ماشین‌حساب پیشرفته',
+      title: 'ماشین حساب',
       theme: ThemeData(
         brightness: Brightness.dark,
         scaffoldBackgroundColor: CalculatorColors.get('background'),
@@ -2463,7 +2463,7 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                         operatorButton('÷', () => selectOperator('÷')),
                         customSlotButton('a', operatorStyle: false),
                         utilityButton('%', percent),
-                        utilityButton('AC', clearAll),
+                        customSlotButton('b', operatorStyle: true),
                       ]),
                       buildRow([
                         operatorButton('×', () => selectOperator('×')),
@@ -2484,10 +2484,10 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                         numberButton('1', () => inputNumber('1')),
                       ]),
                       buildRow([
-                        operatorButton('=', calculate),
+                        utilityButton('AC', clearAll),
                         numberButton('.', inputDecimal),
                         numberButton('0', () => inputNumber('0')),
-                        customSlotButton('b', operatorStyle: true),
+                        operatorButton('=', calculate),
                       ]),
                     ],
                   ),
