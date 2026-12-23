@@ -5,6 +5,11 @@ on:
   push:
     branches:
       - feature/precision-and-persistence
+      - feature/calculator-number-fonts
+      - feature/live-result-display-yz
+      - feature/calculator-number-fonts-30
+      - feature/six-calculation-cards
+      - feature/calculator-ui-redesign
 
 permissions:
   contents: read
@@ -55,7 +60,7 @@ jobs:
           cat > android/gradle/wrapper/gradle-wrapper.properties <<'EOF'
           distributionBase=GRADLE_USER_HOME
           distributionPath=wrapper/dists
-          distributionUrl=https\\://services.gradle.org/distributions/gradle-9.5.0-bin.zip
+          distributionUrl=https\://services.gradle.org/distributions/gradle-9.5.0-bin.zip
           networkTimeout=10000
           validateDistributionUrl=true
           zipStoreBase=GRADLE_USER_HOME

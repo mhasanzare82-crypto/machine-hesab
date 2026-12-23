@@ -13,6 +13,8 @@ class CalculatorColors {
     'expressionText': 'رنگ عبارت محاسبه',
     'appBar': 'پس‌زمینه نوار بالا',
     'accent': 'رنگ تأکیدی و آیکون‌ها',
+    'specialButtonsBackground': 'پس‌زمینه مشترک دکمه‌های X، Y، Z، آ و عملگرها',
+    'specialButtonsText': 'رنگ نوشته مشترک دکمه‌های X، Y، Z، آ و عملگرها',
   };
 
   static const Map<String, int> defaults = {
@@ -26,6 +28,8 @@ class CalculatorColors {
     'expressionText': 0xFF858B91,
     'appBar': 0xFF050607,
     'accent': 0xFFFF9800,
+    'specialButtonsBackground': 0xFFFF9800,
+    'specialButtonsText': 0xFFFFFFFF,
   };
 
   static final Map<String, int> values = Map.from(defaults);

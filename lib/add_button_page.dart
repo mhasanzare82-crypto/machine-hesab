@@ -28,6 +28,7 @@ class _AddButtonPageState extends State<AddButtonPage> {
     'exportTxt': 'خروجی متنی',
     'percentageFrom': 'A درصد از B',
     'percentageOf': 'A چند درصد B است؟',
+    'customExpression': 'عملیات روی عدد جاری (محاسبه خودکار)',
   };
 
   @override
@@ -39,7 +40,12 @@ class _AddButtonPageState extends State<AddButtonPage> {
       nameController.text = args.name;
       type = args.type;
       if (type == 'function') {
-        function = args.value;
+        if (args.value.startsWith('expression:')) {
+          function = 'customExpression';
+          valueController.text = args.value.substring('expression:'.length);
+        } else {
+          function = args.value;
+        }
       } else {
         valueController.text = args.value;
       }
@@ -55,7 +61,11 @@ class _AddButtonPageState extends State<AddButtonPage> {
 
   Future<void> save() async {
     final name = nameController.text.trim();
-    final value = type == 'function' ? function : valueController.text.trim();
+    final value = type == 'function'
+        ? (function == 'customExpression'
+            ? 'expression:${valueController.text.trim()}'
+            : function)
+        : valueController.text.trim();
 
     if (name.isEmpty || value.isEmpty) {
       _message('نام و مقدار را وارد کنید');
@@ -65,6 +75,20 @@ class _AddButtonPageState extends State<AddButtonPage> {
     if (type == 'value' && double.tryParse(value) == null) {
       _message('مقدار ثابت باید عددی باشد');
       return;
+    }
+
+    if (type == 'function' && function == 'customExpression') {
+      final expression = valueController.text.trim();
+      if (!RegExp(r'^[+\-−*/×÷]').hasMatch(expression)) {
+        _message('عبارت باید با یک عملگر شروع شود؛ مانند *0.00026');
+        return;
+      }
+      try {
+        evaluateFormula('1$expression', {});
+      } catch (_) {
+        _message('عبارت محاسباتی معتبر نیست');
+        return;
+      }
     }
 
     if (type == 'formula') {
@@ -174,7 +198,7 @@ class _AddButtonPageState extends State<AddButtonPage> {
                 border: OutlineInputBorder(),
               ),
             ),
-          if (type == 'function')
+          if (type == 'function' && function != 'customExpression')
             DropdownButtonFormField<String>(
               value: function,
               isExpanded: true,
@@ -193,6 +217,18 @@ class _AddButtonPageState extends State<AddButtonPage> {
               onChanged: (v) {
                 if (v != null) setState(() => function = v);
               },
+            ),
+          if (type == 'function' && function == 'customExpression')
+            TextField(
+              controller: valueController,
+              textDirection: TextDirection.ltr,
+              keyboardType: TextInputType.text,
+              decoration: const InputDecoration(
+                labelText: 'عملیات روی عدد واردشده',
+                hintText: '*0.00026',
+                helperText: 'عدد فعلی نمایشگر به‌عنوان عملوند اول استفاده می‌شود و نتیجه بلافاصله نمایش داده می‌شود.',
+                border: OutlineInputBorder(),
+              ),
             ),
           const SizedBox(height: 24),
           ElevatedButton.icon(
