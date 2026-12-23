@@ -10,6 +10,7 @@ on:
       - feature/calculator-number-fonts-30
       - feature/six-calculation-cards
       - feature/calculator-ui-redesign
+      - feature/leverage-calculator
 
 permissions:
   contents: read
