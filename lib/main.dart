@@ -2608,85 +2608,14 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
     setState(() => selectedNumberFont = result);
   }
 
-
-  // محاسبه فاصله تقریبی قیمت تا لیکوییدیشن بر اساس اهرم
+  // نمایش فاصله تقریبی تا لیکویید شدن بر اساس اهرم انتخاب‌شده
   Future<void> _showLeverageCalculator() async {
     double leverage = 0;
 
     String formatLiquidationDistance(double value) {
       if (value <= 0) return '—';
-      var formatted = (100 / value).toStringAsFixed(4);
-      while (formatted.contains('.') && formatted.endsWith('0')) {
-        formatted = formatted.substring(0, formatted.length - 1);
-      }
-      if (formatted.endsWith('.')) {
-        formatted = formatted.substring(0, formatted.length - 1);
-      }
-      return formatted + '٪';
-    }
-
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) {
-          return AlertDialog(
-            title: const Text('محاسبه اهرم', textAlign: TextAlign.center),
-            content: SizedBox(
-              width: 360,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('فاصله تقریبی تا لیکویید شدن'),
-                  const SizedBox(height: 8),
-                  Text(
-                    formatLiquidationDistance(leverage),
-                    style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: Colors.tealAccent),
-                  ),
-                  const SizedBox(height: 22),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('اهرم'),
-                      Text(leverage.round().toString() + 'x', style: const TextStyle(fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Slider(
-                      min: 0,
-                      max: 300,
-                      divisions: 300,
-                      value: leverage,
-                      label: leverage.round().toString() + 'x',
-                      onChanged: (value) => setDialogState(() => leverage = value),
-                    ),
-                  ),
-                  const Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [Text('۰'), Text('۱۵۰'), Text('۳۰۰')],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'محاسبه تخمینی با فرمول ۱۰۰ ÷ اهرم؛ این مقدار قیمت دقیق لیکوییدیشن صرافی نیست.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 11, color: Colors.white60),
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('بستن')),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget buildSettingsTab() {
+      final formatted = (100 / value).toStringAsFixed(4);
+      final trimmed = formatted.replaceFirst(RegExp(r'0+
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -2800,55 +2729,171 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
   }
 
 }
-), '')}٪';
+), '').replaceFirst(RegExp(r'\\.
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('تنظیمات'),
+          centerTitle: true,
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(12),
+          children: [
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.font_download_outlined),
+                title: const Text('فونت اعداد ماشین‌حساب'),
+                subtitle: const Text('انتخاب فونت انگلیسی برای نمایشگر و دکمه‌ها'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: chooseNumberFont,
+              ),
+            ),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.tune),
+                title: const Text('تعداد ارقام اعشار و شیوه نمایش اعداد'),
+                subtitle: const Text('انتخاب دقت اعشار و ارقام فارسی یا انگلیسی'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: chooseDecimalPlaces,
+              ),
+            ),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.palette_outlined),
+                title: const Text('تنظیم رنگ‌ها'),
+                subtitle: const Text('تغییر رنگ اجزای برنامه'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: openColorSettings,
+              ),
+            ),
+            Card(
+              child: SwitchListTile(
+                secondary: const Icon(Icons.vibration),
+                title: const Text('لرزش کوتاه هنگام فشردن دکمه‌ها'),
+                subtitle: const Text('برای دریافت بازخورد لمسی هنگام لمس دکمه‌های ماشین‌حساب'),
+                value: buttonVibrationEnabled,
+                onChanged: (value) async {
+                  setState(() => buttonVibrationEnabled = value);
+                  final prefs = await SharedPreferences.getInstance();
+                  await prefs.setBool('buttonVibrationEnabled', value);
+                },
+              ),
+            ),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.aspect_ratio),
+                title: const Text('اندازه نمایشگر و دکمه‌ها'),
+                subtitle: const Text('تنظیم اندازه نمایشگر، نوشته‌ها و فاصله دکمه‌ها'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: openLayoutSettings,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final background = CalculatorColors.get('background');
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: background,
+        body: SafeArea(
+          child: IndexedStack(
+            index: _selectedTabIndex,
+            children: [
+              buildCalculatorTab(),
+              buildSettingsTab(),
+              CustomButtonsPage(
+                actions: _createActions(),
+                onCustomButton: executeCustomButton,
+              ),
+            ],
+          ),
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _selectedTabIndex,
+          onDestinationSelected: (index) {
+            setState(() => _selectedTabIndex = index);
+          },
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.calculate_outlined),
+              selectedIcon: Icon(Icons.calculate),
+              label: 'ماشین‌حساب',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.settings_outlined),
+              selectedIcon: Icon(Icons.settings),
+              label: 'تنظیمات',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.grid_view),
+              selectedIcon: Icon(Icons.functions),
+              label: 'محاسبات جانبی',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+}
+), '');
+      return '$trimmed٪';
     }
 
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) {
-          return AlertDialog(
-            title: const Text('محاسبه اهرم', textAlign: TextAlign.center),
-            content: SizedBox(
-              width: 360,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('فاصله تقریبی تا لیکویید شدن'),
-                  const SizedBox(height: 8),
-                  Text(
-                    formatLiquidationDistance(leverage),
-                    style: const TextStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.tealAccent,
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('محاسبه اهرم', textAlign: TextAlign.center),
+          content: SizedBox(
+            width: 360,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('فاصله تقریبی تا لیکویید شدن'),
+                const SizedBox(height: 8),
+                Text(
+                  formatLiquidationDistance(leverage),
+                  style: const TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.tealAccent,
+                  ),
+                ),
+                const SizedBox(height: 22),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('اهرم'),
+                    Text(
+                      '${leverage.round()}x',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
+                  ],
+                ),
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Slider(
+                    min: 0,
+                    max: 300,
+                    divisions: 300,
+                    value: leverage,
+                    label: '${leverage.round()}x',
+                    onChanged: (value) {
+                      setDialogState(() => leverage = value);
+                    },
                   ),
-                  const SizedBox(height: 22),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('اهرم'),
-                      Text(
-                        '${leverage.round()}x',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Slider(
-                      min: 0,
-                      max: 300,
-                      divisions: 300,
-                      value: leverage,
-                      label: '${leverage.round()}x',
-                      onChanged: (value) {
-                        setDialogState(() => leverage = value);
-                      },
-                    ),
-                  ),
-                  const Row(
+                ),
+                const Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text('۰'),
@@ -2856,24 +2901,23 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
                       Text('۳۰۰'),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'محاسبه تخمینی با فرمول ۱۰۰ ÷ اهرم؛ '
-                    'این مقدار قیمت دقیق لیکوییدیشن صرافی نیست.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 11, color: Colors.white60),
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'فرمول تخمینی: ۱۰۰ ÷ اهرم. این عدد قیمت دقیق لیکوییدیشن صرافی نیست و کارمزد و مارجین نگهداری را لحاظ نمی‌کند.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 11, color: Colors.white60),
+                ),
+              ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('بستن'),
-              ),
-            ],
-          );
-        },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('بستن'),
+            ),
+          ],
+        ),
       ),
     );
   }
