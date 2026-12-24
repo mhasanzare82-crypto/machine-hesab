@@ -2637,7 +2637,336 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
     double? number(TextEditingController c) => double.tryParse(normalize(c.text));
     String fmt(double value) {
       if (!value.isFinite) return '—';
-      return value.toStringAsFixed(8).replaceFirst(RegExp(r'\\.?0+$'), '');
+      return value.toStringAsFixed(8).replaceFirst(RegExp(r'\.?0+, '');
+    }
+
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            final lev = number(leverage) ?? 0;
+            final m = number(margin) ?? 0;
+            final price = number(entryPrice) ?? 0;
+            final entryRate = number(entryFee) ?? 0;
+            final exitRate = number(exitFee) ?? 0;
+            final totalRate = number(roundTripFee) ?? 0;
+            final impactRate = number(feeImpact) ?? 0;
+            final maintenanceRate = number(mmr) ?? 0;
+            final liqRate = number(liquidationFee) ?? 0;
+
+            String? error;
+            double? liquidationPrice;
+            double? positionValue;
+            double? entryCost;
+            double? exitCost;
+            double? remainingMargin;
+
+            final all = [lev, m, price, entryRate, exitRate, totalRate,
+              impactRate, maintenanceRate, liqRate];
+            if (all.any((v) => !v.isFinite || v < 0) || lev <= 0 || m <= 0 || price <= 0) {
+              error = 'مقادیر را بررسی کن؛ اهرم، مارجین و قیمت باید بزرگ‌تر از صفر باشند.';
+            } else {
+              positionValue = m * lev;
+              final quantity = positionValue / price;
+              entryCost = positionValue * entryRate / 100;
+              exitCost = positionValue * exitRate / 100;
+
+              // مجموع کارمزد و درصد اثر، ورودی‌های جایگزین برای کنترل دستی‌اند؛
+              // برای جلوگیری از دوباره‌شماری، بزرگ‌ترین برآورد هزینه اعمال می‌شود.
+              final feesFromEntryExit = entryCost + exitCost;
+              final feesFromRoundTrip = positionValue * totalRate / 100;
+              final feesFromImpact = m * impactRate / 100;
+              final feeDeduction = [
+                feesFromEntryExit, feesFromRoundTrip, feesFromImpact,
+              ].reduce((a, b) => a > b ? a : b);
+              remainingMargin = m - feeDeduction;
+
+              final maintenance = maintenanceRate / 100;
+              final liquidation = liqRate / 100;
+              final denominator = isLong
+                  ? quantity * (1 - maintenance - liquidation)
+                  : quantity * (1 + maintenance + liquidation);
+              if (remainingMargin <= 0 || denominator <= 0) {
+                error = 'پس از کسر هزینه‌ها مارجین کافی باقی نمی‌ماند یا نرخ‌ها معتبر نیستند.';
+              } else {
+                liquidationPrice = isLong
+                    ? (price * quantity - remainingMargin) / denominator
+                    : (price * quantity + remainingMargin) / denominator;
+                if (!liquidationPrice.isFinite || liquidationPrice <= 0) {
+                  error = 'با این مقادیر قیمت لیکوییدیشن معتبر محاسبه نشد.';
+                  liquidationPrice = null;
+                }
+              }
+            }
+
+            Widget field(TextEditingController controller, String label,
+                {String suffix = '%'}) {
+              return TextField(
+                controller: controller,
+                textAlign: TextAlign.center,
+                textDirection: TextDirection.ltr,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                onChanged: (_) => setDialogState(() {}),
+                decoration: InputDecoration(
+                  labelText: label,
+                  suffixText: suffix,
+                  isDense: true,
+                  filled: true,
+                  fillColor: Colors.white10,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(9)),
+                ),
+              );
+            }
+
+            Widget pair(Widget first, Widget second) => Row(
+              children: [
+                Expanded(child: first),
+                const SizedBox(width: 8),
+                Expanded(child: second),
+              ],
+            );
+
+            return AlertDialog(
+              title: const Text('محاسبه اهرم و قیمت لیکوییدیشن',
+                  textAlign: TextAlign.center, style: TextStyle(fontSize: 17)),
+              content: SizedBox(
+                width: 420,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      pair(field(leverage, 'اهرم', suffix: 'x'),
+                        field(margin, 'مارجین اختصاصی', suffix: 'USDT')),
+                      const SizedBox(height: 10),
+                      field(entryPrice, 'قیمت ورود ارز', suffix: 'USDT'),
+                      const SizedBox(height: 12),
+                      Row(children: [
+                        Expanded(child: OutlinedButton(
+                          onPressed: () => setDialogState(() => isLong = true),
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: isLong ? Colors.green.withValues(alpha: .18) : null,
+                            foregroundColor: Colors.greenAccent,
+                            side: BorderSide(color: isLong ? Colors.green : Colors.white24),
+                          ),
+                          child: const Text('لانگ'),
+                        )),
+                        const SizedBox(width: 8),
+                        Expanded(child: OutlinedButton(
+                          onPressed: () => setDialogState(() => isLong = false),
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: !isLong ? Colors.red.withValues(alpha: .18) : null,
+                            foregroundColor: Colors.redAccent,
+                            side: BorderSide(color: !isLong ? Colors.red : Colors.white24),
+                          ),
+                          child: const Text('شورت'),
+                        )),
+                      ]),
+                      const SizedBox(height: 16),
+                      const Align(alignment: Alignment.centerRight,
+                        child: Text('کارمزدهای معامله',
+                          style: TextStyle(fontWeight: FontWeight.bold))),
+                      const SizedBox(height: 8),
+                      pair(field(entryFee, 'کارمزد ورود'),
+                        field(exitFee, 'کارمزد خروج')),
+                      const SizedBox(height: 8),
+                      pair(field(roundTripFee, 'مجموع رفت‌وبرگشت'),
+                        field(feeImpact, 'تأثیر بر مارجین')),
+                      const SizedBox(height: 16),
+                      const Align(alignment: Alignment.centerRight,
+                        child: Text('پارامترهای لیکوییدیشن',
+                          style: TextStyle(fontWeight: FontWeight.bold))),
+                      const SizedBox(height: 8),
+                      pair(field(mmr, 'مارجین نگهداری MMR'),
+                        field(liquidationFee, 'کارمزد لیکویید اجباری')),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'نرخ‌های پیش‌فرض صرفاً مقادیر اولیه قابل ویرایش‌اند. MMR و کارمزد اجباری باید با جدول همان قرارداد در LBank تطبیق داده شوند.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 10, color: Colors.white60),
+                      ),
+                      const SizedBox(height: 16),
+                      if (error != null)
+                        Text(error, textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.redAccent, fontSize: 12))
+                      else ...[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Colors.red.withValues(alpha: .10),
+                            border: Border.all(color: Colors.redAccent.withValues(alpha: .6)),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Column(children: [
+                            const Text('قیمت تخمینی لیکویید شدن',
+                              style: TextStyle(color: Colors.redAccent)),
+                            const SizedBox(height: 6),
+                            Text(fmt(liquidationPrice!),
+                              textDirection: TextDirection.ltr,
+                              style: const TextStyle(fontSize: 27,
+                                fontWeight: FontWeight.bold, color: Colors.red)),
+                            Text(isLong ? 'لانگ' : 'شورت',
+                              style: const TextStyle(color: Colors.redAccent)),
+                          ]),
+                        ),
+                        const SizedBox(height: 10),
+                        _leverageSummary('ارزش پوزیشن', positionValue!),
+                        _leverageSummary('هزینه ورود برآوردی', entryCost!),
+                        _leverageSummary('هزینه خروج برآوردی', exitCost!),
+                        _leverageSummary('مارجین پس از هزینه‌ها', remainingMargin!),
+                      ],
+                      const SizedBox(height: 10),
+                      const Text(
+                        'مدل تخمینی Isolated است و فاندینگ، تغییر قیمت Mark Price، سطوح پلکانی MMR و سایر پوزیشن‌ها را در نظر نمی‌گیرد؛ قیمت واقعی صرافی ممکن است متفاوت باشد.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 10, color: Colors.white54),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('بستن')),
+              ],
+            );
+          },
+        ),
+      );
+    } finally {
+      for (final controller in controllers) {
+        controller.dispose();
+      }
+    }
+  }
+
+  Widget _leverageSummary(String label, double value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(children: [
+        Expanded(child: Text(label, style: const TextStyle(fontSize: 11, color: Colors.white70))),
+        Text('${value.toStringAsFixed(4)} USDT',
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+      ]),
+    );
+  }
+
+  Widget buildSettingsTab() {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('تنظیمات'),
+          centerTitle: true,
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(12),
+          children: [
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.font_download_outlined),
+                title: const Text('فونت اعداد ماشین‌حساب'),
+                subtitle: const Text('انتخاب فونت انگلیسی برای نمایشگر و دکمه‌ها'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: chooseNumberFont,
+              ),
+            ),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.tune),
+                title: const Text('تعداد ارقام اعشار و شیوه نمایش اعداد'),
+                subtitle: const Text('انتخاب دقت اعشار و ارقام فارسی یا انگلیسی'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: chooseDecimalPlaces,
+              ),
+            ),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.palette_outlined),
+                title: const Text('تنظیم رنگ‌ها'),
+                subtitle: const Text('تغییر رنگ اجزای برنامه'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: openColorSettings,
+              ),
+            ),
+            Card(
+              child: SwitchListTile(
+                secondary: const Icon(Icons.vibration),
+                title: const Text('لرزش کوتاه هنگام فشردن دکمه‌ها'),
+                subtitle: const Text('برای دریافت بازخورد لمسی هنگام لمس دکمه‌های ماشین‌حساب'),
+                value: buttonVibrationEnabled,
+                onChanged: (value) async {
+                  setState(() => buttonVibrationEnabled = value);
+                  final prefs = await SharedPreferences.getInstance();
+                  await prefs.setBool('buttonVibrationEnabled', value);
+                },
+              ),
+            ),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.aspect_ratio),
+                title: const Text('اندازه نمایشگر و دکمه‌ها'),
+                subtitle: const Text('تنظیم اندازه نمایشگر، نوشته‌ها و فاصله دکمه‌ها'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: openLayoutSettings,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final background = CalculatorColors.get('background');
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: background,
+        body: SafeArea(
+          child: IndexedStack(
+            index: _selectedTabIndex,
+            children: [
+              buildCalculatorTab(),
+              buildSettingsTab(),
+              CustomButtonsPage(
+                actions: _createActions(),
+                onCustomButton: executeCustomButton,
+              ),
+            ],
+          ),
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _selectedTabIndex,
+          onDestinationSelected: (index) {
+            setState(() => _selectedTabIndex = index);
+          },
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.calculate_outlined),
+              selectedIcon: Icon(Icons.calculate),
+              label: 'ماشین‌حساب',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.settings_outlined),
+              selectedIcon: Icon(Icons.settings),
+              label: 'تنظیمات',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.grid_view),
+              selectedIcon: Icon(Icons.functions),
+              label: 'محاسبات جانبی',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+}
+), '');
     }
 
     try {
