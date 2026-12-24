@@ -2917,3 +2917,51 @@ class _CalculatorPageState extends State<CalculatorPage> with TickerProviderStat
       ),
     );
   }
+
+  Widget build(BuildContext context) {
+    final background = CalculatorColors.get('background');
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: background,
+        body: SafeArea(
+          child: IndexedStack(
+            index: _selectedTabIndex,
+            children: [
+              buildCalculatorTab(),
+              buildSettingsTab(),
+              CustomButtonsPage(
+                actions: _createActions(),
+                onCustomButton: executeCustomButton,
+              ),
+            ],
+          ),
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _selectedTabIndex,
+          onDestinationSelected: (index) {
+            setState(() => _selectedTabIndex = index);
+          },
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.calculate_outlined),
+              selectedIcon: Icon(Icons.calculate),
+              label: 'ماشین‌حساب',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.settings_outlined),
+              selectedIcon: Icon(Icons.settings),
+              label: 'تنظیمات',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.grid_view),
+              selectedIcon: Icon(Icons.functions),
+              label: 'محاسبات جانبی',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+}
