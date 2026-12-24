@@ -11,6 +11,7 @@ on:
       - feature/six-calculation-cards
       - feature/calculator-ui-redesign
       - feature/leverage-calculator
+      - feature/lbank-liquidation-calculator
 
 permissions:
   contents: read
