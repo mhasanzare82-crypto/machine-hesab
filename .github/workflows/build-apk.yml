@@ -1,4 +1,5 @@
 name: Build Android APK
+# Rebuild after LBank liquidation calculator implementation
 
 on:
   workflow_dispatch:
